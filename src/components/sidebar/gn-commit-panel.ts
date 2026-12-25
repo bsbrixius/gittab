@@ -92,17 +92,27 @@ export class GnCommitPanel extends LitElement {
         width: 24px;
         height: 24px;
         padding: 0;
-        background: transparent;
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-sm);
+        background: var(--btn-surface, transparent);
+        border: 1px solid var(--btn-border, var(--color-border));
+        border-radius: var(--btn-icon-radius, 6px);
         color: var(--color-text-secondary);
         cursor: pointer;
-        transition: all var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          transform var(--transition-fast);
       }
 
       .icon-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
         color: var(--color-text-primary);
+      }
+
+      .icon-btn:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
       }
 
       .icon-btn svg {
@@ -240,16 +250,26 @@ export class GnCommitPanel extends LitElement {
         justify-content: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-sm);
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         color: var(--color-text-inverse);
-        border-radius: var(--radius-md);
+        border: 1px solid color-mix(in srgb, var(--color-primary) 80%, transparent);
+        border-radius: var(--btn-radius, 6px);
+        box-shadow: var(--btn-primary-shadow, none);
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-medium);
-        transition: background var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          box-shadow var(--transition-fast),
+          transform var(--transition-fast);
       }
 
       .commit-btn:hover:not(:disabled) {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
+        box-shadow: var(--btn-shadow-hover, none);
+      }
+
+      .commit-btn:active:not(:disabled) {
+        transform: translateY(0.5px);
       }
 
       .commit-btn:disabled {
@@ -966,7 +986,7 @@ export class GnCommitPanel extends LitElement {
 
   private readonly SUMMARY_LIMIT = 72;
 
-  private readonly HISTORY_STORAGE_KEY = 'gitnado-commit-history';
+  private readonly HISTORY_STORAGE_KEY = 'gittab-commit-history';
   private readonly HISTORY_MAX_ENTRIES = 20;
 
   // Per-repo draft cache: preserves commit form state when switching repos
@@ -2153,11 +2173,11 @@ export class GnCommitPanel extends LitElement {
               : (this.aiUnavailableReason || (this.stagedCount > 0 ? 'Configure an AI provider in Settings' : 'Stage changes and configure AI to generate commit messages'))}
           >
             ${this.isGenerating ? html`
-              <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10" stroke-dasharray="60" stroke-dashoffset="20"></circle>
               </svg>
             ` : html`
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9.5 2l1 3.5L14 6.5l-3.5 1L9.5 11l-1-3.5L5 6.5l3.5-1z"/>
                 <path d="M17 12l.75 2.25L20 15l-2.25.75L17 18l-.75-2.25L14 15l2.25-.75z"/>
                 <path d="M6 16l.5 1.5L8 18l-1.5.5L6 20l-.5-1.5L4 18l1.5-.5z"/>
@@ -2170,7 +2190,7 @@ export class GnCommitPanel extends LitElement {
             title="Save as template"
             ?disabled=${!this.summary.trim()}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
               <polyline points="17 21 17 13 7 13 7 21"></polyline>
               <polyline points="7 3 7 8 15 8"></polyline>
@@ -2332,7 +2352,7 @@ export class GnCommitPanel extends LitElement {
               title="Recent commit messages"
               ?disabled=${this.commitHistory.length === 0}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
               </svg>
@@ -2439,7 +2459,7 @@ export class GnCommitPanel extends LitElement {
           @click=${this.handleCommit}
           title="Commit staged changes (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}+Enter)"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
           ${this.isCommitting ? 'Committing...' : 'Commit'}

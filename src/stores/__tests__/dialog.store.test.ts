@@ -171,6 +171,8 @@ describe('dialog.store', () => {
         'shortcuts',
         'commandPalette',
         'workspaceManager',
+        'repositoryManager',
+        'workspaceSwitcher',
         'ssh',
         'profileManager',
         'migration',

@@ -170,8 +170,8 @@ export class GnHooksDialog extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -179,8 +179,9 @@ export class GnHooksDialog extends LitElement {
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .close-btn svg {
@@ -478,8 +479,8 @@ export class GnHooksDialog extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -487,8 +488,9 @@ export class GnHooksDialog extends LitElement {
       }
 
       .icon-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .icon-btn:hover.danger {
@@ -541,19 +543,21 @@ export class GnHooksDialog extends LitElement {
       }
 
       .btn-secondary {
-        background: var(--color-bg-tertiary);
-        border: 1px solid var(--color-border);
+        background: var(--btn-surface, var(--color-bg-tertiary));
+        border: 1px solid var(--btn-border, var(--color-border));
         color: var(--color-text-primary);
       }
 
       .btn-secondary:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border: 1px solid var(--color-primary);
         color: white;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover {
@@ -1241,7 +1245,7 @@ export class GnHooksDialog extends LitElement {
     if (!this.selectedHook) {
       return html`
         <div class="editor-empty">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"></path>
           </svg>
           <div class="editor-empty-text">Select a hook to view or edit</div>
@@ -1285,7 +1289,7 @@ export class GnHooksDialog extends LitElement {
               title="Delete hook"
               @click=${() => this.requestDelete(hook.name)}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"></polyline>
                 <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
               </svg>
@@ -1297,7 +1301,7 @@ export class GnHooksDialog extends LitElement {
         <div class="template-bar">
           <span>Template available for this hook</span>
           <button class="template-btn" @click=${this.handleUseTemplate}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -1406,13 +1410,13 @@ export class GnHooksDialog extends LitElement {
       <div class="dialog">
         <div class="header">
           <div class="header-left">
-            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"></path>
             </svg>
             <span class="title">Git Hooks</span>
           </div>
           <button class="close-btn" @click=${this.close}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>

@@ -90,8 +90,8 @@ export class GnTerminalPanel extends LitElement {
       .icon-btn {
         font-size: var(--font-size-xs);
         padding: 0 6px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: none;
         color: var(--color-text-muted);
         cursor: pointer;
@@ -100,8 +100,9 @@ export class GnTerminalPanel extends LitElement {
 
       .tab-close:hover,
       .icon-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .cwd-select {

@@ -88,16 +88,17 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
 
       .close-btn {
         background: none;
-        border: none;
+        border: 1px solid transparent;
         padding: var(--spacing-xs);
         cursor: pointer;
         color: var(--color-text-secondary);
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-icon-radius, 6px);
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       /* Submodule list */
@@ -283,23 +284,25 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
       }
 
       .btn-secondary {
-        background: var(--color-bg-tertiary);
-        border: 1px solid var(--color-border);
+        background: var(--btn-surface, var(--color-bg-tertiary));
+        border: 1px solid var(--btn-border, var(--color-border));
         color: var(--color-text-primary);
       }
 
       .btn-secondary:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border: 1px solid var(--color-primary);
         color: white;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-primary:disabled {
@@ -760,7 +763,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
       ${this.submodules.length > 1 ? html`
         <div class="bulk-actions">
           <button class="btn btn-secondary" @click=${this.handleUpdateAll} ?disabled=${this.loading || this.repositoryBusy}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M23 4v6h-6M1 20v-6h6"/>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
             </svg>
@@ -774,7 +777,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
           (sub) => html`
             <div class="submodule-item">
               <div class="submodule-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 3h18v18H3z"/>
                   <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
                 </svg>
@@ -795,7 +798,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
                         @click=${() => this.handleInit(sub)}
                         ?disabled=${this.loading || this.repositoryBusy}
                       >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                           <polyline points="7 10 12 15 17 10"/>
                           <line x1="12" y1="15" x2="12" y2="3"/>
@@ -809,7 +812,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
                         @click=${() => this.handleUpdate(sub)}
                         ?disabled=${this.loading || this.repositoryBusy}
                       >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M23 4v6h-6M1 20v-6h6"/>
                           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
                         </svg>
@@ -821,7 +824,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
                   @click=${() => this.handleRemove(sub)}
                   ?disabled=${this.loading || this.repositoryBusy || this.removingPath === sub.path}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="3 6 5 6 21 6"/>
                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                   </svg>
@@ -888,7 +891,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
         <div class="dialog" @click=${(e: Event) => e.stopPropagation()}>
           <div class="dialog-header">
             <span class="dialog-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 3h18v18H3z"/>
                 <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
               </svg>
@@ -899,7 +902,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
               @click=${this.handleClose}
               ?disabled=${this.operationInFlight}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
@@ -924,7 +927,7 @@ export class GnSubmoduleDialog extends GnRepoScopedDialogBase {
             ${this.mode === 'list'
               ? html`
                   <button class="btn btn-primary" @click=${() => { this.mode = 'add'; this.error = ''; this.success = ''; }}>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19"/>
                       <line x1="5" y1="12" x2="19" y2="12"/>
                     </svg>

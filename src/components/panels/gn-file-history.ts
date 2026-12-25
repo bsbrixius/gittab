@@ -76,8 +76,8 @@ export class GnFileHistory extends LitElement {
         justify-content: center;
         width: 24px;
         height: 24px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -86,8 +86,9 @@ export class GnFileHistory extends LitElement {
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .close-btn svg {
@@ -473,7 +474,7 @@ export class GnFileHistory extends LitElement {
     return html`
       <div class="header">
         <div class="header-left">
-          <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <line x1="12" y1="3" x2="12" y2="9"></line>
             <line x1="12" y1="15" x2="12" y2="21"></line>
@@ -487,7 +488,7 @@ export class GnFileHistory extends LitElement {
           <span class="commit-count">${this.entries.length} commits</span>
         ` : nothing}
         <button class="close-btn" @click=${this.handleClose} title="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -522,14 +523,14 @@ export class GnFileHistory extends LitElement {
                       </div>
                       <div class="commit-meta">
                         <span class="commit-author">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                             <circle cx="12" cy="7" r="4"></circle>
                           </svg>
                           ${entry.commit.author.name}
                         </span>
                         <span class="commit-date">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
                             <polyline points="12 6 12 12 16 14"></polyline>
                           </svg>
@@ -556,13 +557,13 @@ export class GnFileHistory extends LitElement {
     return html`
       <div class="context-menu" style="left: ${x}px; top: ${y}px">
         <button class="context-menu-item" @click=${this.handleContextViewDiff}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v18M3 12h18"></path>
           </svg>
           View diff
         </button>
         <button class="context-menu-item" @click=${this.handleContextShowCommit}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <line x1="12" y1="3" x2="12" y2="9"></line>
             <line x1="12" y1="15" x2="12" y2="21"></line>
@@ -570,7 +571,7 @@ export class GnFileHistory extends LitElement {
           Show commit details
         </button>
         <button class="context-menu-item" @click=${this.handleContextViewBlame}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
             <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -579,7 +580,7 @@ export class GnFileHistory extends LitElement {
           View blame at this commit
         </button>
         <button class="context-menu-item" @click=${this.handleContextRestoreFile}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
             <polyline points="3 3 3 8 8 8"></polyline>
           </svg>
@@ -587,7 +588,7 @@ export class GnFileHistory extends LitElement {
         </button>
         <div class="context-menu-divider"></div>
         <button class="context-menu-item" @click=${this.handleContextCopyHash}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>

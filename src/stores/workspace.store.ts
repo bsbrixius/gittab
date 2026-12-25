@@ -11,6 +11,7 @@ import type { Workspace } from '../types/git.types.ts';
 export interface WorkspaceState {
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
+  batchOperation: 'fetch' | 'pull' | null;
   isLoading: boolean;
   error: string | null;
 
@@ -19,6 +20,7 @@ export interface WorkspaceState {
   addOrUpdateWorkspace: (workspace: Workspace) => void;
   removeWorkspace: (workspaceId: string) => void;
   setActiveWorkspaceId: (id: string | null) => void;
+  setBatchOperation: (operation: 'fetch' | 'pull' | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   reset: () => void;
@@ -27,6 +29,7 @@ export interface WorkspaceState {
 const defaultState = {
   workspaces: [] as Workspace[],
   activeWorkspaceId: null as string | null,
+  batchOperation: null as 'fetch' | 'pull' | null,
   isLoading: false,
   error: null as string | null,
 };
@@ -58,6 +61,8 @@ export const workspaceStore = createStore<WorkspaceState>()(
 
       setActiveWorkspaceId: (activeWorkspaceId) => set({ activeWorkspaceId }),
 
+      setBatchOperation: (batchOperation) => set({ batchOperation }),
+
       setLoading: (isLoading) => set({ isLoading }),
 
       setError: (error) => set({ error }),
@@ -65,7 +70,7 @@ export const workspaceStore = createStore<WorkspaceState>()(
       reset: () => set(defaultState),
     }),
     {
-      name: 'gitnado-workspaces',
+      name: 'gittab-workspaces',
       version: 1,
       partialize: (state) => ({ activeWorkspaceId: state.activeWorkspaceId }),
     }

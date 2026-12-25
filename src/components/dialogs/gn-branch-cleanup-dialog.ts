@@ -1542,9 +1542,9 @@ export class GnBranchCleanupDialog extends LitElement {
 
   private renderRiskBadge(risk: RiskLevel, reason: string) {
     const icons = {
-      safe: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
-      warning: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
-      danger: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
+      safe: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+      warning: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+      danger: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
     };
 
     return html`
@@ -1566,7 +1566,7 @@ export class GnBranchCleanupDialog extends LitElement {
       case 'deleting':
         return html`
           <span class="branch-status-badge deleting" title="Deleting branch...">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 11-6.219-8.56"></path>
             </svg>
             Deleting...
@@ -1575,7 +1575,7 @@ export class GnBranchCleanupDialog extends LitElement {
       case 'deleted':
         return html`
           <span class="branch-status-badge deleted" title="Branch deleted">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
             Deleted
@@ -1584,7 +1584,7 @@ export class GnBranchCleanupDialog extends LitElement {
       case 'failed':
         return html`
           <span class="branch-status-badge failed" title=${deleteState.error ?? 'Deletion failed'}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="15" y1="9" x2="9" y2="15"></line>
               <line x1="9" y1="9" x2="15" y2="15"></line>
@@ -1595,7 +1595,7 @@ export class GnBranchCleanupDialog extends LitElement {
       case 'kept':
         return html`
           <span class="branch-status-badge kept" title="Kept (not fully merged)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
               <line x1="12" y1="17" x2="12.01" y2="17"></line>
@@ -1638,7 +1638,7 @@ export class GnBranchCleanupDialog extends LitElement {
           <span class="progress-label">
             ${this.deleting
               ? html`
-                  <svg class="enrichment-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg class="enrichment-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 12a9 9 0 11-6.219-8.56"></path>
                   </svg>
                   <span>${this.deleteProgressCurrentLabel || 'Preparing branch cleanup...'}</span>
@@ -1676,7 +1676,7 @@ export class GnBranchCleanupDialog extends LitElement {
     }
     return html`
       <div class="enrichment-banner" role="status" aria-live="polite">
-        <svg class="enrichment-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="enrichment-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 11-6.219-8.56"></path>
         </svg>
         <span>${this.providerEnrichmentStatus}</span>
@@ -1777,7 +1777,7 @@ export class GnBranchCleanupDialog extends LitElement {
           : isProtected
             ? html`
                 <span class="protected-badge" title=${protectedReason ?? 'Protected'}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                     <path d="M7 11V7a5 5 0 0110 0v4"></path>
                   </svg>
@@ -1793,7 +1793,7 @@ export class GnBranchCleanupDialog extends LitElement {
     if (this.loadFailed) {
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -1815,7 +1815,7 @@ export class GnBranchCleanupDialog extends LitElement {
 
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
           <span>${messages[this.activeTab]}</span>
@@ -1869,7 +1869,7 @@ export class GnBranchCleanupDialog extends LitElement {
           ${this.loading
             ? html`
                 <div class="loading" role="status" aria-live="polite">
-                  <svg class="loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg class="loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 12a9 9 0 11-6.219-8.56"></path>
                   </svg>
                   <span>Loading branches...</span>

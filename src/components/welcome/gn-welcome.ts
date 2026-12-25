@@ -22,7 +22,17 @@ import '../dialogs/gn-clone-dialog.ts';
 import '../dialogs/gn-init-dialog.ts';
 import type { GnCloneDialog } from '../dialogs/gn-clone-dialog.ts';
 import type { GnInitDialog } from '../dialogs/gn-init-dialog.ts';
-import mascotImage from '../../assets/mascot/gitnado-400.png';
+import mascotImage from '../../assets/mascot/gittab-400.png';
+import {
+  renderCloneRepoIcon,
+  renderCloseIcon,
+  renderGitTabGlyph,
+  renderInitRepoIcon,
+  renderOpenRepoIcon,
+  renderProfilesIcon,
+  renderRepoTabIcon,
+  renderScanReposIcon,
+} from '../common/gittab-icons.ts';
 
 @customElement('gn-welcome')
 @localized()
@@ -66,10 +76,19 @@ export class GnWelcome extends LitElement {
       }
 
       .logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
         font-size: 48px;
         font-weight: 700;
         color: var(--color-primary);
         margin-bottom: var(--spacing-md);
+      }
+
+      .logo-mark {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
       }
 
       .tagline {
@@ -91,17 +110,28 @@ export class GnWelcome extends LitElement {
         gap: var(--spacing-sm);
         padding: var(--spacing-lg);
         width: 140px;
-        border: 1px solid var(--color-border);
+        border: 1px solid var(--btn-border, var(--color-border));
         border-radius: var(--radius-lg);
-        background: var(--color-bg-secondary);
+        background: var(--btn-surface, var(--color-bg-secondary));
         color: var(--color-text-primary);
         cursor: pointer;
-        transition: all var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          box-shadow var(--transition-fast),
+          transform var(--transition-fast);
       }
 
-      .action-btn:hover {
-        background: var(--color-bg-hover);
-        border-color: var(--color-primary);
+      .action-btn:hover:not(:disabled) {
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-primary));
+        box-shadow: var(--btn-shadow-hover, none);
+        transform: translateY(-1px);
+      }
+
+      .action-btn:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
       }
 
       .action-btn:disabled {
@@ -580,9 +610,7 @@ export class GnWelcome extends LitElement {
       ${this.dragActive
         ? html`
             <div class="drop-overlay" role="status">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-              </svg>
+              ${renderOpenRepoIcon()}
               <div class="drop-overlay-title">${msg('Drop a folder to open it')}</div>
               <div class="drop-overlay-hint">
                 ${msg(
@@ -594,8 +622,8 @@ export class GnWelcome extends LitElement {
         : ''}
 
       <div class="welcome-content">
-        <img class="mascot" src="${mascotImage}" alt=${msg('Gitnado - a tornado of git branches')} />
-        <div class="logo">Gitnado</div>
+        <img class="mascot" src="${mascotImage}" alt=${msg('GitTab - Git GUI client')} />
+        <div class="logo">${renderGitTabGlyph('logo-mark')}GitTab</div>
         <p class="tagline">${msg('A powerful, open-source Git client')}</p>
 
         <div class="actions">
@@ -604,9 +632,7 @@ export class GnWelcome extends LitElement {
             @click=${this.handleOpen}
             ?disabled=${this.isLoading}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-            </svg>
+            ${renderOpenRepoIcon()}
             <span>${msg('Open')}</span>
           </button>
 
@@ -615,11 +641,7 @@ export class GnWelcome extends LitElement {
             @click=${this.handleClone}
             ?disabled=${this.isLoading}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-              <polyline points="10 9 13 12 10 15"></polyline>
-            </svg>
+            ${renderCloneRepoIcon()}
             <span>${msg('Clone')}</span>
           </button>
 
@@ -628,10 +650,7 @@ export class GnWelcome extends LitElement {
             @click=${this.handleInit}
             ?disabled=${this.isLoading}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
+            ${renderInitRepoIcon()}
             <span>${msg('Init')}</span>
           </button>
 
@@ -640,10 +659,7 @@ export class GnWelcome extends LitElement {
             @click=${this.handleScan}
             ?disabled=${this.isLoading}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="7"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
+            ${renderScanReposIcon()}
             <span>${msg('Scan')}</span>
           </button>
 
@@ -652,10 +668,7 @@ export class GnWelcome extends LitElement {
             @click=${this.handleOpenProfileManager}
             ?disabled=${this.isLoading}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
+            ${renderProfilesIcon()}
             <span>${msg('Profiles & Accounts')}</span>
           </button>
         </div>
@@ -715,9 +728,7 @@ export class GnWelcome extends LitElement {
                         @click=${() => this.handleRecentClick(repo.path)}
                         @keydown=${(e: KeyboardEvent) => this.handleRecentKeydown(e, repo.path)}
                       >
-                        <svg class="recent-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                        </svg>
+                        ${renderRepoTabIcon('recent-icon')}
                         <div class="recent-info">
                           <div class="recent-name">${repo.name}</div>
                           <div class="recent-path">${repo.path}</div>
@@ -729,10 +740,7 @@ export class GnWelcome extends LitElement {
                           @click=${(e: Event) => this.handleRecentRemove(e, repo.path)}
                           @keydown=${(e: KeyboardEvent) => this.handleRecentRemoveKeydown(e, repo.path)}
                         >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                          </svg>
+                          ${renderCloseIcon()}
                         </button>
                       </div>
                     `

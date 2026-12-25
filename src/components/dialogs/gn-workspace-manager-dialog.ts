@@ -7,6 +7,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { sharedStyles } from '../../styles/shared-styles.ts';
 import * as workspaceService from '../../services/workspace.service.ts';
+import { WORKSPACE_COLORS } from '../../services/workspace.service.ts';
 import * as gitService from '../../services/git.service.ts';
 import { openRepositoryDialog, openDialog, saveDialog, showConfirm } from '../../services/dialog.service.ts';
 import { showToast } from '../../services/notification.service.ts';
@@ -15,13 +16,6 @@ import { workspaceStore } from '../../stores/workspace.store.ts';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import type { Workspace, WorkspaceRepoStatus, WorkspaceSearchResult } from '../../types/git.types.ts';
 import { pushOverlay, removeOverlay, isTopOverlay } from '../../utils/overlay-stack.ts';
-import { hasConfiguredRemote } from '../../utils/remote-availability.ts';
-import { tryAcquireRefOp, releaseRefOp } from '../../utils/ref-lock.ts';
-
-const WORKSPACE_COLORS = [
-  '#4fc3f7', '#81c784', '#ef5350', '#ffb74d',
-  '#ce93d8', '#4dd0e1', '#ff8a65', '#aed581',
-];
 
 @customElement('gn-workspace-manager-dialog')
 export class GnWorkspaceManagerDialog extends LitElement {
@@ -101,8 +95,8 @@ export class GnWorkspaceManagerDialog extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -110,8 +104,9 @@ export class GnWorkspaceManagerDialog extends LitElement {
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .close-btn svg {
@@ -485,19 +480,21 @@ export class GnWorkspaceManagerDialog extends LitElement {
       }
 
       .btn-secondary {
-        background: var(--color-bg-tertiary);
-        border: 1px solid var(--color-border);
+        background: var(--btn-surface, var(--color-bg-tertiary));
+        border: 1px solid var(--btn-border, var(--color-border));
         color: var(--color-text-primary);
       }
 
       .btn-secondary:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border: 1px solid var(--color-primary);
         color: white;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover {
@@ -691,6 +688,8 @@ export class GnWorkspaceManagerDialog extends LitElement {
   ];
 
   @property({ type: Boolean, reflect: true }) open = false;
+  @property({ type: String }) initialWorkspaceId: string | null = null;
+  @property({ type: Boolean }) createOnOpen = false;
 
   @state() private workspaces: Workspace[] = [];
   @state() private selectedWorkspaceId: string | null = null;
@@ -713,7 +712,9 @@ export class GnWorkspaceManagerDialog extends LitElement {
   // Editable fields
   @state() private editName = '';
   @state() private editDescription = '';
-  @state() private editColor = WORKSPACE_COLORS[0];
+  @state() private editColor: string = WORKSPACE_COLORS[0];
+
+  private unsubscribeWorkspaceStore?: () => void;
 
   async updated(changedProps: Map<string, unknown>): Promise<void> {
     // Announce/withdraw overlay ownership of Escape. Missing this made a
@@ -727,6 +728,18 @@ export class GnWorkspaceManagerDialog extends LitElement {
       // it described a fresh search.
       this.resetSearchState();
       await this.loadWorkspaces();
+      if (this.createOnOpen) {
+        await this.handleNewWorkspace();
+        await this.updateComplete;
+        const nameInput = this.shadowRoot?.querySelector('.form-input') as HTMLInputElement | null;
+        nameInput?.focus();
+        nameInput?.select();
+      } else if (
+        this.initialWorkspaceId &&
+        this.workspaces.some((w) => w.id === this.initialWorkspaceId)
+      ) {
+        this.selectWorkspace(this.initialWorkspaceId);
+      }
     }
   }
 
@@ -790,6 +803,8 @@ export class GnWorkspaceManagerDialog extends LitElement {
     if (result.success && result.data) {
       await this.loadWorkspaces();
       this.selectWorkspace(result.data.id);
+    } else {
+      showToast(result.error?.message || 'Failed to create workspace', 'error');
     }
   }
 
@@ -925,194 +940,42 @@ export class GnWorkspaceManagerDialog extends LitElement {
     this.statusLoading = false;
   }
 
-  /**
-   * Whether this repository has anywhere to fetch or pull FROM.
-   *
-   * These two loops are the one route to fetch and pull that does NOT go
-   * through remote-operations.service's runner — deliberately, since they run
-   * over repositories that need not be open in a tab and answer with one
-   * summary instead of a toast per repo — so they do not inherit its refusal
-   * and have to ask for themselves. Without it a workspace holding one
-   * remoteless repository reported an unexplained, unnamed failure for it,
-   * while the very same repository said "No remote configured for <repo> —
-   * add one first." from the toolbar.
-   *
-   * `get_remotes` is a local read (no network), and it runs immediately before
-   * a network call this repository would otherwise fail.
-   *
-   * A read that FAILS is not "no remote": the operation goes ahead and reports
-   * its own error, exactly as an unreadable repository does elsewhere.
-   */
-  private async workspaceRepoHasRemote(path: string): Promise<boolean> {
-    const result = await gitService.getRemotes(path);
-    if (!result.success || !result.data) return true;
-    // Through the shared predicate, not a local `length > 0`: re-stating the
-    // rule here is how a sixth copy of it gets back into the tree, which is
-    // the whole reason it lives in one module.
-    return hasConfiguredRemote({ remotes: result.data });
-  }
-
   private async handleFetchAll(): Promise<void> {
     const ws = this.selectedWorkspace;
     if (!ws) return;
 
-    this.batchRunning = 'fetch';
-    let successCount = 0;
-    let failCount = 0;
-    // A security-gate refusal is not a failure: with offline mode on, every
-    // repo in the workspace used to count as "failed" and the summary read
-    // "0 succeeded, 8 failed" for eight operations that were never attempted.
-    let skippedCount = 0;
-    // Repos that are gone or no longer git repos were silently dropped, so a
-    // summary that now reads as fully accounted-for (succeeded/failed/skipped)
-    // still didn't add up to the workspace size.
-    let unavailableCount = 0;
-    // Repos with nowhere to fetch FROM. Named, not just counted: "1 failed"
-    // with no repo and no reason was the whole complaint.
-    const noRemote: string[] = [];
+    const summary = await workspaceService.fetchWorkspaceRepositories(ws.repositories, {
+      repoStatuses: this.repoStatuses,
+    });
+    if (!summary) return;
 
-    for (const repo of ws.repositories) {
-      const status = this.repoStatuses.get(repo.path);
-      if (status && (!status.exists || !status.isValidRepo)) {
-        unavailableCount++;
-        continue;
-      }
-
-      if (!(await this.workspaceRepoHasRemote(repo.path))) {
-        noRemote.push(repo.name);
-        continue;
-      }
-
-      const result = await gitService.fetch({ path: repo.path, silent: true });
-      if (result.success) {
-        successCount++;
-      } else if (gitService.isNetworkGateRefusal(result.error)) {
-        skippedCount++;
-      } else {
-        failCount++;
-      }
-    }
-
-    this.batchRunning = null;
-    showToast(
-      `Fetch all: ${successCount} succeeded` +
-        (failCount > 0 ? `, ${failCount} failed` : '') +
-        (noRemote.length > 0
-          ? `, ${noRemote.length} with no remote configured (${noRemote.join(', ')})`
-          : '') +
-        (skippedCount > 0 ? `, ${skippedCount} skipped by security settings` : '') +
-        (unavailableCount > 0 ? `, ${unavailableCount} unavailable` : ''),
-      failCount > 0 || unavailableCount > 0 || noRemote.length > 0
-        ? 'warning'
-        : skippedCount > 0
-          ? 'info'
-          : 'success',
-    );
     await this.refreshStatus();
+    this.dispatchEvent(
+      new CustomEvent('workspace-batch-complete', {
+        detail: { paths: summary.attemptedPaths, operation: 'fetch' as const },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   private async handlePullAll(): Promise<void> {
     const ws = this.selectedWorkspace;
     if (!ws) return;
 
-    this.batchRunning = 'pull';
-    let successCount = 0;
-    // Named, not just counted: "2 failed" across a 10-repo workspace gave the
-    // user nothing to act on.
-    const failed: string[] = [];
-    const conflicted: string[] = [];
-    // A security-gate refusal is not a failure: with offline mode on, every
-    // repo in the workspace used to count as "failed" and the summary read
-    // "0 succeeded, 8 failed" for eight operations that were never attempted.
-    let skippedCount = 0;
-    // Repos that are gone or no longer git repos were silently dropped, so a
-    // summary that now reads as fully accounted-for (succeeded/failed/skipped)
-    // still didn't add up to the workspace size.
-    // Repos skipped because another operation held their working-tree lock.
-    const busy: string[] = [];
-    // Repos with nowhere to pull FROM, named like the rest of this summary.
-    const noRemote: string[] = [];
-    let unavailableCount = 0;
+    const summary = await workspaceService.pullWorkspaceRepositories(ws.repositories, {
+      repoStatuses: this.repoStatuses,
+    });
+    if (!summary) return;
 
-    for (const repo of ws.repositories) {
-      const status = this.repoStatuses.get(repo.path);
-      if (status && (!status.exists || !status.isValidRepo)) {
-        unavailableCount++;
-        continue;
-      }
-
-      // Before the working-tree lock: a repository that cannot pull at all
-      // must not take a lock other operations then wait behind.
-      if (!(await this.workspaceRepoHasRemote(repo.path))) {
-        noRemote.push(repo.name);
-        continue;
-      }
-
-      // The fourth surface reaching pull. handlePull's own comment enumerates
-      // three (the shortcut, the palette, the Pull Now toast) and this batch
-      // was never in that list — it guarded only its own two buttons with
-      // batchRunning. A pull runs checkout_tree and moves the branch ref, so
-      // it must take the shared working-tree lock like every other caller.
-      // Per repo, since separate repos have separate trees.
-      if (!tryAcquireRefOp(repo.path)) {
-        busy.push(repo.name);
-        continue;
-      }
-      let result;
-      try {
-        result = await gitService.pull({ path: repo.path, silent: true });
-      } finally {
-        releaseRefOp(repo.path);
-      }
-      if (result.success) {
-        successCount++;
-      } else if (gitService.isNetworkGateRefusal(result.error)) {
-        skippedCount++;
-      } else if (
-        result.error?.code === 'MERGE_CONFLICT' ||
-        result.error?.code === 'REBASE_CONFLICT'
-      ) {
-        // Counting this as "failed" is wrong in the direction that matters: the
-        // pull LANDED and left a conflicted index behind. A summary reading
-        // "6 succeeded, 2 failed" told the user nothing happened in two repos
-        // that are in fact sitting mid-merge, and named neither of them — so
-        // there was no way to find them short of opening all eight.
-        conflicted.push(repo.name);
-      } else {
-        failed.push(repo.name);
-      }
-    }
-
-    const failCount = failed.length;
-    this.batchRunning = null;
-    showToast(
-      `Pull all: ${successCount} succeeded` +
-        (conflicted.length > 0
-          ? `, ${conflicted.length} need conflict resolution (${conflicted.join(', ')})`
-          : '') +
-        (failCount > 0 ? `, ${failCount} failed (${failed.join(', ')})` : '') +
-        (noRemote.length > 0
-          ? `, ${noRemote.length} with no remote configured (${noRemote.join(', ')})`
-          : '') +
-        (skippedCount > 0 ? `, ${skippedCount} skipped by security settings` : '') +
-        // Named, not just counted: a repo skipped because something else was
-        // running in it did NOT pull, and a summary that stays silent about it
-        // reads as "everything is up to date".
-        (busy.length > 0
-          ? `, ${busy.length} busy with another operation (${busy.join(', ')})`
-          : '') +
-        (unavailableCount > 0 ? `, ${unavailableCount} unavailable` : ''),
-      failCount > 0 ||
-      conflicted.length > 0 ||
-      unavailableCount > 0 ||
-      busy.length > 0 ||
-      noRemote.length > 0
-        ? 'warning'
-        : skippedCount > 0
-          ? 'info'
-          : 'success',
-    );
     await this.refreshStatus();
+    this.dispatchEvent(
+      new CustomEvent('workspace-batch-complete', {
+        detail: { paths: summary.attemptedPaths, operation: 'pull' as const },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   private async handleOpenWorkspace(): Promise<void> {
@@ -1304,11 +1167,17 @@ export class GnWorkspaceManagerDialog extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
+    this.batchRunning = workspaceStore.getState().batchOperation;
+    this.unsubscribeWorkspaceStore = workspaceStore.subscribe((state) => {
+      this.batchRunning = state.batchOperation;
+    });
     document.addEventListener('keydown', this.handleKeyDown);
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.unsubscribeWorkspaceStore?.();
+    this.unsubscribeWorkspaceStore = undefined;
     removeOverlay(this);
     document.removeEventListener('keydown', this.handleKeyDown);
   }
@@ -1351,7 +1220,7 @@ export class GnWorkspaceManagerDialog extends LitElement {
       <div class="dialog">
         <div class="header">
           <div class="header-left">
-            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7"></rect>
               <rect x="14" y="3" width="7" height="7"></rect>
               <rect x="3" y="14" width="7" height="7"></rect>
@@ -1360,7 +1229,7 @@ export class GnWorkspaceManagerDialog extends LitElement {
             <span class="title">Workspace Manager</span>
           </div>
           <button class="close-btn" @click=${this.close}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -1370,14 +1239,14 @@ export class GnWorkspaceManagerDialog extends LitElement {
         <div class="body">
           <div class="left-panel">
             <button class="new-btn" @click=${this.handleNewWorkspace}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
               New Workspace
             </button>
             <button class="new-btn" @click=${this.handleImportWorkspace}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -1519,7 +1388,7 @@ export class GnWorkspaceManagerDialog extends LitElement {
                     </span>
                     <div class="import-export-btns">
                       <button class="ie-btn" @click=${this.handleExportWorkspace} title="Export workspace">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
                           <polyline points="17 8 12 3 7 8"></polyline>
                           <line x1="12" y1="3" x2="12" y2="15"></line>
@@ -1527,7 +1396,7 @@ export class GnWorkspaceManagerDialog extends LitElement {
                         Export
                       </button>
                       <button class="add-repo-btn" @click=${this.handleAddRepo}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <line x1="12" y1="5" x2="12" y2="19"></line>
                           <line x1="5" y1="12" x2="19" y2="12"></line>
                         </svg>
@@ -1560,7 +1429,7 @@ export class GnWorkspaceManagerDialog extends LitElement {
                                   ?disabled=${this.removingRepoPath === repo.path}
                                   @click=${() => this.handleRemoveRepo(repo.path)}
                                 >
-                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                     <line x1="18" y1="6" x2="6" y2="18"></line>
                                     <line x1="6" y1="6" x2="18" y2="18"></line>
                                   </svg>
@@ -1598,7 +1467,7 @@ export class GnWorkspaceManagerDialog extends LitElement {
                 `
               : html`
                   <div class="empty-state">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="7" height="7"></rect>
                       <rect x="14" y="3" width="7" height="7"></rect>
                       <rect x="3" y="14" width="7" height="7"></rect>

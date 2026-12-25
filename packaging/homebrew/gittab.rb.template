@@ -1,0 +1,30 @@
+# Rendered by .github/workflows/publish-packages.yml on each release and
+# pushed to the gittab/homebrew-gittab tap as Casks/gittab.rb.
+cask "gittab" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "https://github.com/gittab/gittab/releases/download/v#{version}/GitTab_#{version}_aarch64.dmg"
+  name "GitTab"
+  desc "Fast, privacy-first Git GUI client"
+  homepage "https://github.com/gittab/gittab"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  auto_updates true
+  depends_on arch: :arm64
+  depends_on macos: ">= :big_sur"
+
+  app "GitTab.app"
+
+  zap trash: [
+    "~/Library/Application Support/com.gittab.desktop",
+    "~/Library/Caches/com.gittab.desktop",
+    "~/Library/Preferences/com.gittab.desktop.plist",
+    "~/Library/Saved Application State/com.gittab.desktop.savedState",
+    "~/Library/WebKit/com.gittab.desktop",
+  ]
+end

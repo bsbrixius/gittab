@@ -5,12 +5,55 @@
 
 import { invokeCommand } from './tauri-api.ts';
 import { showToast } from './notification.service.ts';
+import * as gitService from './git.service.ts';
+import { repositoryStore } from '../stores/repository.store.ts';
+import { workspaceStore } from '../stores/workspace.store.ts';
+import { hasConfiguredRemote } from '../utils/remote-availability.ts';
+import { tryAcquireRefOp, releaseRefOp } from '../utils/ref-lock.ts';
 import type {
+  Repository,
   Workspace,
   WorkspaceRepoStatus,
   WorkspaceSearchResponse,
 } from '../types/git.types.ts';
 import type { CommandResult } from '../types/api.types.ts';
+
+export interface BatchRepoTarget {
+  path: string;
+  name: string;
+}
+
+export interface BatchSyncOptions {
+  workspaceId?: string;
+  repoStatuses?: Map<string, WorkspaceRepoStatus>;
+}
+
+export interface BatchSyncSummary {
+  kind: 'fetch' | 'pull';
+  succeeded: number;
+  failed: string[];
+  conflicted: string[];
+  noRemote: string[];
+  skipped: number;
+  busy: string[];
+  unavailable: number;
+  attemptedPaths: string[];
+}
+
+export const WORKSPACE_COLORS = [
+  '#4fc3f7',
+  '#81c784',
+  '#ef5350',
+  '#ffb74d',
+  '#ce93d8',
+  '#4dd0e1',
+  '#ff8a65',
+  '#aed581',
+] as const;
+
+export const DEFAULT_WORKSPACE_COLOR = WORKSPACE_COLORS[0];
+
+let latestSwitchRequestId = 0;
 
 export async function getWorkspaces(): Promise<CommandResult<Workspace[]>> {
   return invokeCommand<Workspace[]>('get_workspaces');
@@ -20,12 +63,103 @@ export async function getWorkspace(workspaceId: string): Promise<CommandResult<W
   return invokeCommand<Workspace>('get_workspace', { workspaceId });
 }
 
-export async function saveWorkspace(workspace: Workspace): Promise<CommandResult<Workspace>> {
+export async function saveWorkspace(
+  workspace: Workspace,
+  options?: { silent?: boolean },
+): Promise<CommandResult<Workspace>> {
   const result = await invokeCommand<Workspace>('save_workspace', { workspace });
-  if (result.success) {
+  if (result.success && !options?.silent) {
     showToast('Workspace saved', 'success');
   }
   return result;
+}
+
+/**
+ * Switch the active workspace and replace open repository tabs with that
+ * workspace's repositories. Guarded against overlapping async calls so a slow
+ * previous switch can never overwrite a newer selection.
+ */
+export async function switchToWorkspace(workspace: Workspace): Promise<boolean> {
+  const requestId = ++latestSwitchRequestId;
+  workspaceStore.getState().setLoading(true);
+
+  try {
+    if (workspace.repositories.length === 0) {
+      repositoryStore.getState().replaceOpenRepositories([]);
+      workspaceStore.getState().setActiveWorkspaceId(workspace.id);
+      await updateWorkspaceLastOpened(workspace.id);
+      return requestId === latestSwitchRequestId;
+    }
+
+    const existingRepos = new Map(
+      repositoryStore.getState().openRepositories.map((r) => [r.repository.path, r.repository]),
+    );
+    const openedRepos: Repository[] = [];
+    let failedCount = 0;
+
+    for (const entry of workspace.repositories) {
+      const existing = existingRepos.get(entry.path);
+      if (existing) {
+        openedRepos.push(existing);
+        continue;
+      }
+
+      const result = await gitService.openRepository({ path: entry.path });
+      if (requestId !== latestSwitchRequestId) {
+        return false;
+      }
+
+      if (result.success && result.data) {
+        openedRepos.push(result.data);
+      } else {
+        failedCount++;
+      }
+    }
+
+    if (requestId !== latestSwitchRequestId) {
+      return false;
+    }
+
+    if (openedRepos.length === 0) {
+      showToast(
+        `Could not open workspace: ${workspace.name} — no repository could be opened`,
+        'error',
+      );
+      return false;
+    }
+
+    const currentActivePath = repositoryStore.getState().getActiveRepository()?.repository.path;
+    const preferredActivePath =
+      currentActivePath && openedRepos.some((r) => r.path === currentActivePath)
+        ? currentActivePath
+        : openedRepos[0].path;
+
+    repositoryStore.getState().replaceOpenRepositories(openedRepos, preferredActivePath);
+    workspaceStore.getState().setActiveWorkspaceId(workspace.id);
+
+    try {
+      await updateWorkspaceLastOpened(workspace.id);
+    } catch {
+      // Non-fatal metadata update
+    }
+
+    if (requestId !== latestSwitchRequestId) {
+      return false;
+    }
+
+    if (failedCount > 0) {
+      showToast(
+        `Opened workspace: ${workspace.name} (${failedCount} of ${workspace.repositories.length} repositories failed to open)`,
+        'warning',
+      );
+    }
+
+    return true;
+  } finally {
+    if (requestId === latestSwitchRequestId) {
+      workspaceStore.getState().setLoading(false);
+    }
+  }
 }
 
 export async function deleteWorkspace(workspaceId: string): Promise<CommandResult<void>> {
@@ -97,4 +231,227 @@ export async function importWorkspace(
   jsonData: string,
 ): Promise<CommandResult<Workspace>> {
   return invokeCommand<Workspace>('import_workspace', { jsonData });
+}
+
+/**
+ * Whether this repository has anywhere to fetch or pull FROM.
+ *
+ * Batch Fetch All / Pull All call `git.service` per repository directly rather
+ * than going through remote-operations.service's runner, so they check remote
+ * availability via the shared `hasConfiguredRemote` predicate before starting a
+ * network call. A read that fails is not treated as "no remote": the operation
+ * goes ahead and reports git's own error.
+ */
+async function workspaceRepoHasRemote(path: string): Promise<boolean> {
+  const result = await gitService.getRemotes(path);
+  if (!result.success || !result.data) return true;
+  return hasConfiguredRemote({ remotes: result.data });
+}
+
+async function resolveBatchRepoStatuses(
+  options?: BatchSyncOptions,
+): Promise<Map<string, WorkspaceRepoStatus>> {
+  if (options?.repoStatuses) {
+    return options.repoStatuses;
+  }
+  const statusMap = new Map<string, WorkspaceRepoStatus>();
+  if (!options?.workspaceId) {
+    return statusMap;
+  }
+  try {
+    const result = await validateWorkspaceRepositories(options.workspaceId);
+    if (result.success && result.data) {
+      for (const status of result.data) {
+        statusMap.set(status.path, status);
+      }
+    }
+  } catch {
+    // Non-fatal: continue and let individual git operations report errors.
+  }
+  return statusMap;
+}
+
+/**
+ * Run a batch fetch over the given repositories, guarded by `workspaceStore.batchOperation`.
+ * Returns `null` if another batch operation is already in flight.
+ */
+export async function fetchWorkspaceRepositories(
+  targets: BatchRepoTarget[],
+  options?: BatchSyncOptions,
+): Promise<BatchSyncSummary | null> {
+  if (workspaceStore.getState().batchOperation !== null) {
+    return null;
+  }
+
+  workspaceStore.getState().setBatchOperation('fetch');
+  try {
+    const repoStatuses = await resolveBatchRepoStatuses(options);
+    let succeeded = 0;
+    const failed: string[] = [];
+    let skipped = 0;
+    let unavailable = 0;
+    const noRemote: string[] = [];
+    const attemptedPaths: string[] = [];
+
+    for (const repo of targets) {
+      const status = repoStatuses.get(repo.path);
+      if (status && (!status.exists || !status.isValidRepo)) {
+        unavailable++;
+        continue;
+      }
+
+      if (!(await workspaceRepoHasRemote(repo.path))) {
+        noRemote.push(repo.name);
+        continue;
+      }
+
+      const result = await gitService.fetch({ path: repo.path, silent: true });
+      if (result.success) {
+        succeeded++;
+        attemptedPaths.push(repo.path);
+      } else if (gitService.isNetworkGateRefusal(result.error)) {
+        skipped++;
+      } else {
+        failed.push(repo.name);
+        attemptedPaths.push(repo.path);
+      }
+    }
+
+    showToast(
+      `Fetch all: ${succeeded} succeeded` +
+        (failed.length > 0 ? `, ${failed.length} failed (${failed.join(', ')})` : '') +
+        (noRemote.length > 0
+          ? `, ${noRemote.length} with no remote configured (${noRemote.join(', ')})`
+          : '') +
+        (skipped > 0 ? `, ${skipped} skipped by security settings` : '') +
+        (unavailable > 0 ? `, ${unavailable} unavailable` : ''),
+      failed.length > 0 || unavailable > 0 || noRemote.length > 0
+        ? 'warning'
+        : skipped > 0
+          ? 'info'
+          : 'success',
+    );
+
+    return {
+      kind: 'fetch',
+      succeeded,
+      failed,
+      conflicted: [],
+      noRemote,
+      skipped,
+      busy: [],
+      unavailable,
+      attemptedPaths,
+    };
+  } finally {
+    workspaceStore.getState().setBatchOperation(null);
+  }
+}
+
+/**
+ * Run a batch pull over the given repositories, guarded by `workspaceStore.batchOperation`
+ * and per-repository working-tree ref locks.
+ * Returns `null` if another batch operation is already in flight.
+ */
+export async function pullWorkspaceRepositories(
+  targets: BatchRepoTarget[],
+  options?: BatchSyncOptions,
+): Promise<BatchSyncSummary | null> {
+  if (workspaceStore.getState().batchOperation !== null) {
+    return null;
+  }
+
+  workspaceStore.getState().setBatchOperation('pull');
+  try {
+    const repoStatuses = await resolveBatchRepoStatuses(options);
+    let succeeded = 0;
+    const failed: string[] = [];
+    const conflicted: string[] = [];
+    let skipped = 0;
+    const busy: string[] = [];
+    const noRemote: string[] = [];
+    let unavailable = 0;
+    const attemptedPaths: string[] = [];
+
+    for (const repo of targets) {
+      const status = repoStatuses.get(repo.path);
+      if (status && (!status.exists || !status.isValidRepo)) {
+        unavailable++;
+        continue;
+      }
+
+      // Before the working-tree lock: a repository that cannot pull at all
+      // must not take a lock other operations then wait behind.
+      if (!(await workspaceRepoHasRemote(repo.path))) {
+        noRemote.push(repo.name);
+        continue;
+      }
+
+      if (!tryAcquireRefOp(repo.path)) {
+        busy.push(repo.name);
+        continue;
+      }
+      let result;
+      try {
+        result = await gitService.pull({ path: repo.path, silent: true });
+      } finally {
+        releaseRefOp(repo.path);
+      }
+
+      if (result.success) {
+        succeeded++;
+        attemptedPaths.push(repo.path);
+      } else if (gitService.isNetworkGateRefusal(result.error)) {
+        skipped++;
+      } else if (
+        result.error?.code === 'MERGE_CONFLICT' ||
+        result.error?.code === 'REBASE_CONFLICT'
+      ) {
+        conflicted.push(repo.name);
+        attemptedPaths.push(repo.path);
+      } else {
+        failed.push(repo.name);
+        attemptedPaths.push(repo.path);
+      }
+    }
+
+    showToast(
+      `Pull all: ${succeeded} succeeded` +
+        (conflicted.length > 0
+          ? `, ${conflicted.length} need conflict resolution (${conflicted.join(', ')})`
+          : '') +
+        (failed.length > 0 ? `, ${failed.length} failed (${failed.join(', ')})` : '') +
+        (noRemote.length > 0
+          ? `, ${noRemote.length} with no remote configured (${noRemote.join(', ')})`
+          : '') +
+        (skipped > 0 ? `, ${skipped} skipped by security settings` : '') +
+        (busy.length > 0
+          ? `, ${busy.length} busy with another operation (${busy.join(', ')})`
+          : '') +
+        (unavailable > 0 ? `, ${unavailable} unavailable` : ''),
+      failed.length > 0 ||
+      conflicted.length > 0 ||
+      unavailable > 0 ||
+      busy.length > 0 ||
+      noRemote.length > 0
+        ? 'warning'
+        : skipped > 0
+          ? 'info'
+          : 'success',
+    );
+
+    return {
+      kind: 'pull',
+      succeeded,
+      failed,
+      conflicted,
+      noRemote,
+      skipped,
+      busy,
+      unavailable,
+      attemptedPaths,
+    };
+  } finally {
+    workspaceStore.getState().setBatchOperation(null);
+  }
 }

@@ -2,31 +2,31 @@
 # microsoft/winget-pkgs by .github/workflows/publish-packages.yml.
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
-PackageIdentifier: hegsie.Gitnado
+PackageIdentifier: GitTab.GitTab
 PackageVersion: {{VERSION}}
 PackageLocale: en-US
-Publisher: hegsie
-PublisherUrl: https://gitnado.dev
-PublisherSupportUrl: https://github.com/hegsie/gitnado/issues
-PrivacyUrl: https://gitnado.dev/privacy/
-Author: Gitnado Contributors
-PackageName: Gitnado
-PackageUrl: https://gitnado.dev
+Publisher: GitTab
+PublisherUrl: https://github.com/gittab/gittab
+PublisherSupportUrl: https://github.com/gittab/gittab/issues
+PrivacyUrl: https://github.com/gittab/gittab#privacy
+Author: GitTab Contributors
+PackageName: GitTab
+PackageUrl: https://github.com/gittab/gittab
 License: MIT
-LicenseUrl: https://github.com/hegsie/gitnado/blob/main/LICENSE
-Copyright: Copyright © 2024 Gitnado Contributors
-CopyrightUrl: https://github.com/hegsie/gitnado/blob/main/LICENSE
+LicenseUrl: https://github.com/gittab/gittab/blob/main/LICENSE
+Copyright: Copyright © 2026 GitTab Contributors
+CopyrightUrl: https://github.com/gittab/gittab/blob/main/LICENSE
 ShortDescription: Fast, privacy-first Git GUI client
 Description: |-
   A fully-featured, open-source, cross-platform Git GUI client. Interactive
   rebase, 3-way merge editor, worktrees, GitHub/GitLab/Azure DevOps/Bitbucket
   integrations and local AI commit messages, with no telemetry or account.
-Moniker: gitnado
+Moniker: gittab
 Tags:
 - git
 - git-client
 - git-gui
 - version-control
-ReleaseNotesUrl: https://github.com/hegsie/gitnado/releases/tag/v{{VERSION}}
+ReleaseNotesUrl: https://github.com/gittab/gittab/releases/tag/v{{VERSION}}
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

@@ -82,7 +82,7 @@ pub struct RecomposeRecord {
 }
 
 fn record_path(repo: &Repository) -> PathBuf {
-    repo.path().join("gitnado").join("recompose.json")
+    crate::utils::app_paths::repo_dir(repo.path()).join("recompose.json")
 }
 
 pub fn last_record(repo: &Repository) -> Option<RecomposeRecord> {
@@ -395,7 +395,7 @@ pub fn apply_in(
         parent.id(),
         true,
         head,
-        "gitnado: recompose commits",
+        "gittab: recompose commits",
     )
     .map_err(|e| {
         GitnadoError::OperationFailed(format!(
@@ -445,7 +445,7 @@ pub fn undo_in(repo: &Repository) -> Result<RecomposeRecord> {
         )));
     }
     repo.find_commit(before)?;
-    repo.reference_matching(&refname, before, true, after, "gitnado: undo recompose")?;
+    repo.reference_matching(&refname, before, true, after, "gittab: undo recompose")?;
     if record.mode == "worktree" {
         // Back to uncommitted changes: the files on disk never moved, so a
         // mixed reset of the index to the old tip restores the starting point.

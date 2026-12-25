@@ -20,7 +20,7 @@ let mockInvoke: (command: string, args?: unknown) => Promise<unknown> = () => Pr
 import { expect, fixture, html, waitUntil } from '@open-wc/testing';
 import type { GnToolbar } from '../gn-toolbar.ts';
 import '../gn-toolbar.ts';
-import { repositoryStore, uiStore } from '../../../stores/index.ts';
+import { repositoryStore, uiStore, workspaceStore } from '../../../stores/index.ts';
 import { dialogs } from '../../../stores/dialog.store.ts';
 import type { Repository, Branch, Remote, StatusEntry } from '../../../types/git.types.ts';
 import {
@@ -1025,6 +1025,7 @@ describe('gn-toolbar menu bar routed actions', () => {
 describe('gn-toolbar tabs for a repo missing its collections', () => {
   beforeEach(() => {
     repositoryStore.getState().reset();
+    workspaceStore.getState().reset();
     mockInvoke = () => Promise.resolve(null);
   });
 
@@ -1055,5 +1056,75 @@ describe('gn-toolbar tabs for a repo missing its collections', () => {
     expect(fetchBtn, 'the fetch button is rendered').to.not.equal(null);
     expect(fetchBtn!.disabled, 'unread is not the same as absent').to.be.false;
     expect(fetchBtn!.getAttribute('title')).to.match(/remote/i);
+  });
+});
+
+describe('gn-toolbar workspace bar integration', () => {
+  beforeEach(() => {
+    repositoryStore.getState().reset();
+    workspaceStore.getState().reset();
+    mockInvoke = () => Promise.resolve(null);
+  });
+
+  it('replaces the Workspaces menu button with gn-workspace-bar above toolbar-row', async () => {
+    const el = await createToolbar();
+    const wsBtn = el.shadowRoot!.querySelector('.menu-buttons button[aria-label="Workspaces"]');
+    expect(wsBtn).to.be.null;
+
+    const wsBar = el.shadowRoot!.querySelector('gn-workspace-bar');
+    const row = el.shadowRoot!.querySelector('.toolbar-row');
+    expect(wsBar).to.exist;
+    expect(row).to.exist;
+    expect(wsBar!.compareDocumentPosition(row!) & Node.DOCUMENT_POSITION_FOLLOWING).to.not.equal(0);
+  });
+
+  it('themes toolbar-row with active workspace color and clears it when All is selected', async () => {
+    workspaceStore.getState().setWorkspaces([
+      {
+        id: 'ws-1',
+        name: 'Work',
+        description: '',
+        color: '#ffb74d',
+        repositories: [],
+        createdAt: '2025-01-01T00:00:00Z',
+        lastOpened: null,
+      },
+    ]);
+    const el = await createToolbar();
+    const row = el.shadowRoot!.querySelector('.toolbar-row') as HTMLElement;
+    expect(row.classList.contains('workspace-themed')).to.be.false;
+
+    workspaceStore.getState().setActiveWorkspaceId('ws-1');
+    await el.updateComplete;
+    expect(row.classList.contains('workspace-themed')).to.be.true;
+    expect(row.style.getPropertyValue('--workspace-accent')).to.equal('#ffb74d');
+
+    workspaceStore.getState().setActiveWorkspaceId(null);
+    await el.updateComplete;
+    expect(row.classList.contains('workspace-themed')).to.be.false;
+    expect(row.style.getPropertyValue('--workspace-accent')).to.equal('');
+  });
+
+  it('renders a Repository Manager button in .menu-buttons that dispatches open-repository-manager', async () => {
+    const el = await createToolbar();
+    const btn = el.shadowRoot!.querySelector(
+      '.menu-buttons button[aria-label="Repository Manager"]'
+    ) as HTMLButtonElement | null;
+    expect(btn, 'Repository Manager toolbar button').to.exist;
+    expect(btn!.title).to.equal('Repository Manager (Ctrl+T)');
+
+    let eventFired = false;
+    let eventBubbled = false;
+    let eventComposed = false;
+    el.addEventListener('open-repository-manager', (e: Event) => {
+      eventFired = true;
+      eventBubbled = e.bubbles;
+      eventComposed = e.composed;
+    });
+
+    btn!.click();
+    expect(eventFired).to.be.true;
+    expect(eventBubbled).to.be.true;
+    expect(eventComposed).to.be.true;
   });
 });

@@ -721,7 +721,7 @@ export class GnWorktreeList extends LitElement {
                 ?disabled=${wt.isPrunable}
                 @click=${() => this.handleOpenWorktreeTab(wt)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                   <polyline points="15 3 21 3 21 9"></polyline>
                   <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -736,7 +736,7 @@ export class GnWorktreeList extends LitElement {
           ?disabled=${wt.isPrunable}
           @click=${() => this.handleOpenInTerminal(wt)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 17 10 11 4 5"></polyline>
             <line x1="12" y1="19" x2="20" y2="19"></line>
           </svg>
@@ -747,7 +747,7 @@ export class GnWorktreeList extends LitElement {
           ?disabled=${wt.isPrunable}
           @click=${() => this.handleOpenInEditor(wt)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
           </svg>
@@ -758,7 +758,7 @@ export class GnWorktreeList extends LitElement {
           ?disabled=${wt.isPrunable}
           @click=${() => this.handleRevealInFileManager(wt)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
           </svg>
           Reveal in File Manager
@@ -771,7 +771,7 @@ export class GnWorktreeList extends LitElement {
                 ?disabled=${busy}
                 @click=${() => this.handleToggleLock(wt)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   ${wt.isLocked
                     ? html`
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -794,7 +794,7 @@ export class GnWorktreeList extends LitElement {
                     : ''}
                 @click=${() => this.handleRemoveWorktree(wt)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
@@ -824,7 +824,7 @@ export class GnWorktreeList extends LitElement {
           title="Add or manage worktrees"
           @click=${this.handleManageWorktrees}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
@@ -835,7 +835,7 @@ export class GnWorktreeList extends LitElement {
           title="Start AI agent in an isolated worktree"
           @click=${this.handleStartAgent}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="10" rx="2"></rect>
             <circle cx="12" cy="5" r="2"></circle>
             <path d="M12 7v4"></path>
@@ -869,7 +869,7 @@ export class GnWorktreeList extends LitElement {
                     @click=${(e: Event) => this.handleOpenWorktreeTab(wt, e)}
                     @contextmenu=${(e: MouseEvent) => this.handleContextMenu(e, wt)}
                   >
-                    <svg class="worktree-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg class="worktree-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                     </svg>
                     <div class="worktree-info">
@@ -891,7 +891,7 @@ export class GnWorktreeList extends LitElement {
                               title=${isOpen ? 'Switch to Tab' : 'Open in New Tab'}
                               @click=${(e: Event) => this.handleOpenWorktreeTab(wt, e)}
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                                 <polyline points="15 3 21 3 21 9"></polyline>
                                 <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -906,7 +906,7 @@ export class GnWorktreeList extends LitElement {
                               title="Open in Terminal"
                               @click=${(e: Event) => this.handleOpenInTerminal(wt, e)}
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="4 17 10 11 4 5"></polyline>
                                 <line x1="12" y1="19" x2="20" y2="19"></line>
                               </svg>
@@ -921,7 +921,7 @@ export class GnWorktreeList extends LitElement {
                               ?disabled=${this.operationInProgress || wt.isLocked}
                               @click=${(e: Event) => this.handleRemoveWorktree(wt, e)}
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="3 6 5 6 21 6"></polyline>
                                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                               </svg>

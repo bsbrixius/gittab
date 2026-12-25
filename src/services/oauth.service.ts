@@ -185,7 +185,7 @@ export async function initOAuthListener(): Promise<void> {
  * OAuth callback deep-link prefixes (see `deep-link.desktop.schemes` in
  * tauri.conf.json).
  */
-export const OAUTH_DEEP_LINK_PREFIXES = ['gitnado://oauth/'] as const;
+export const OAUTH_DEEP_LINK_PREFIXES = ['gittab://oauth/'] as const;
 
 /**
  * The provider segment of an OAuth callback deep link

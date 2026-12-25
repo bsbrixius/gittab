@@ -8,10 +8,10 @@
 //! label in the sidebar.
 
 /// Namespace for Gitnado's internal refs.
-pub const INTERNAL_REF_PREFIX: &str = "refs/gitnado/";
-/// Gitnado's notes refs. `git notes` refuses to write outside refs/notes/,
+pub const INTERNAL_REF_PREFIX: &str = "refs/gittab/";
+/// GitTab's notes refs. `git notes` refuses to write outside refs/notes/,
 /// so these cannot live under [`INTERNAL_REF_PREFIX`].
-pub const INTERNAL_NOTES_PREFIX: &str = "refs/notes/gitnado/";
+pub const INTERNAL_NOTES_PREFIX: &str = "refs/notes/gittab/";
 
 /// True for refs Gitnado owns and never shows the user.
 pub fn is_internal_ref(name: &str) -> bool {
@@ -44,10 +44,10 @@ mod tests {
 
     #[test]
     fn recognises_internal_refs() {
-        assert!(is_internal_ref("refs/gitnado/checkpoints/1"));
-        assert!(is_internal_ref("refs/notes/gitnado/agents"));
+        assert!(is_internal_ref("refs/gittab/checkpoints/1"));
+        assert!(is_internal_ref("refs/notes/gittab/agents"));
         assert!(!is_internal_ref("refs/notes/commits"));
-        assert!(!is_internal_ref("refs/heads/gitnado/feature"));
+        assert!(!is_internal_ref("refs/heads/gittab/feature"));
         assert!(!is_internal_ref("refs/heads/main"));
     }
 
@@ -61,7 +61,7 @@ mod tests {
         let hidden = repo
             .commit(None, &sig, &sig, "hidden", &tree, &[&head])
             .unwrap();
-        repo.reference("refs/gitnado/checkpoints/x", hidden, true, "test")
+        repo.reference("refs/gittab/checkpoints/x", hidden, true, "test")
             .unwrap();
 
         let mut walk = repo.revwalk().unwrap();

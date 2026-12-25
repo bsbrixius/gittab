@@ -25,7 +25,7 @@ test.describe('Welcome Screen', () => {
 
   test('should display welcome screen when no repository is open', async () => {
     await expect(app.welcomeScreen).toBeVisible();
-    await expect(app.welcomeLogo).toHaveText('Gitnado');
+    await expect(app.welcomeLogo).toHaveText('GitTab');
     await expect(app.welcomeTagline).toContainText('Git client');
   });
 
@@ -755,9 +755,9 @@ test.describe('Session restore', () => {
   async function seedSession(page: Page, openLastRepository: boolean): Promise<void> {
     await page.addInitScript(
       ({ openLastRepository, path }) => {
-        if (!localStorage.getItem('gitnado-repositories')) {
+        if (!localStorage.getItem('gittab-repositories')) {
           localStorage.setItem(
-            'gitnado-repositories',
+            'gittab-repositories',
             JSON.stringify({
               state: {
                 recentRepositories: [],
@@ -769,9 +769,9 @@ test.describe('Session restore', () => {
             })
           );
         }
-        if (!localStorage.getItem('gitnado-settings')) {
+        if (!localStorage.getItem('gittab-settings')) {
           localStorage.setItem(
-            'gitnado-settings',
+            'gittab-settings',
             JSON.stringify({ state: { openLastRepository }, version: 7 })
           );
         }
@@ -782,7 +782,7 @@ test.describe('Session restore', () => {
 
   async function persistedPaths(page: Page): Promise<string[]> {
     return page.evaluate(() => {
-      const raw = localStorage.getItem('gitnado-repositories');
+      const raw = localStorage.getItem('gittab-repositories');
       if (!raw) return [];
       const parsed = JSON.parse(raw) as { state?: { persistedOpenRepos?: { path: string }[] } };
       return (parsed.state?.persistedOpenRepos ?? []).map((r) => r.path);
@@ -1400,7 +1400,7 @@ test.describe('Language setting with an unsupported persisted locale', () => {
     // language that was dropped.
     await page.addInitScript(() => {
       localStorage.setItem(
-        'gitnado-settings',
+        'gittab-settings',
         JSON.stringify({ state: { language: 'xx-YY' }, version: 7 })
       );
     });
@@ -1509,7 +1509,7 @@ test.describe('Language on a French-locale machine', () => {
     // `language` key at all, and that install has only ever rendered English.
     await page.addInitScript(() => {
       localStorage.setItem(
-        'gitnado-settings',
+        'gittab-settings',
         JSON.stringify({ state: { theme: 'dark' }, version: 7 })
       );
     });

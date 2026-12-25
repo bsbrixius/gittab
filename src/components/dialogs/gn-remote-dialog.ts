@@ -117,8 +117,8 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -126,8 +126,9 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .close-btn svg {
@@ -326,23 +327,25 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
       }
 
       .btn-secondary {
-        background: var(--color-bg-tertiary);
-        border: 1px solid var(--color-border);
+        background: var(--btn-surface, var(--color-bg-tertiary));
+        border: 1px solid var(--btn-border, var(--color-border));
         color: var(--color-text-primary);
       }
 
       .btn-secondary:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border: 1px solid var(--color-primary);
         color: var(--color-text-inverse);
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-primary:disabled {
@@ -790,7 +793,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
     if (this.remotes.length === 0) {
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="2" y1="12" x2="22" y2="12"></line>
             <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"></path>
@@ -810,7 +813,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
         ${this.remotes.map(remote => html`
           <div class="remote-item">
             <div class="remote-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="2" y1="12" x2="22" y2="12"></line>
                 <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"></path>
@@ -830,7 +833,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
                 ?disabled=${this.fetchingRemote === remote.name}
                 @click=${() => this.handleFetchRemote(remote)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="8 17 12 21 16 17"></polyline>
                   <line x1="12" y1="12" x2="12" y2="21"></line>
                   <path d="M20.88 18.09A5 5 0 0018 9h-1.26A8 8 0 103 16.29"></path>
@@ -842,7 +845,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
                 ?disabled=${this.pruningRemote === remote.name}
                 @click=${() => this.handlePruneRemote(remote)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="6" cy="6" r="3"></circle>
                   <path d="M8.12 8.12L12 12"></path>
                   <path d="M20 4L8.12 15.88"></path>
@@ -855,7 +858,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
                 title="Edit URL"
                 @click=${() => this.startEdit(remote)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
                 </svg>
               </button>
@@ -864,7 +867,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
                 title="Rename"
                 @click=${() => this.startRename(remote)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path>
                   <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                 </svg>
@@ -875,7 +878,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
                 ?disabled=${this.removingRemote === remote.name}
                 @click=${() => this.handleRemove(remote)}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
                 </svg>
@@ -1013,12 +1016,12 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
           <div class="header-left">
             ${this.mode !== 'list' ? html`
               <button class="back-btn" @click=${this.resetForm}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
               </button>
             ` : html`
-              <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="2" y1="12" x2="22" y2="12"></line>
                 <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"></path>
@@ -1027,7 +1030,7 @@ export class GnRemoteDialog extends GnRepoScopedDialogBase {
             <span class="title">${this.getTitle()}</span>
           </div>
           <button class="close-btn" @click=${this.close}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>

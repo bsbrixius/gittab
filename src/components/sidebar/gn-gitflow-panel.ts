@@ -991,7 +991,7 @@ export class GnGitflowPanel extends LitElement {
           @click=${() => this.toggleSection(category)}
         >
           <div class="section-title">
-            <svg class="section-icon ${expanded ? '' : 'collapsed'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="section-icon ${expanded ? '' : 'collapsed'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
             <span class="${colorClass}">${label}</span>
@@ -1004,7 +1004,7 @@ export class GnGitflowPanel extends LitElement {
               @click=${(e: Event) => { e.stopPropagation(); onStart(); }}
               ?disabled=${this.operationInProgress}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
@@ -1030,7 +1030,7 @@ export class GnGitflowPanel extends LitElement {
       <ul class="item-list">
         ${items.map((item) => html`
           <li class="item">
-            <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="6" y1="3" x2="6" y2="15"></line>
               <circle cx="18" cy="6" r="3"></circle>
               <circle cx="6" cy="18" r="3"></circle>
@@ -1045,7 +1045,7 @@ export class GnGitflowPanel extends LitElement {
                     @click=${() => onSquash(item)}
                     ?disabled=${this.operationInProgress}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="8 7 12 3 16 7"></polyline>
                       <polyline points="8 17 12 21 16 17"></polyline>
                       <line x1="12" y1="3" x2="12" y2="21"></line>
@@ -1059,7 +1059,7 @@ export class GnGitflowPanel extends LitElement {
               @click=${() => onFinish(item)}
               ?disabled=${this.operationInProgress}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </button>

@@ -139,7 +139,7 @@ fn worktree_for<'a>(cwd: &Path, worktrees: &'a [WorktreeInfo]) -> Option<&'a Wor
 }
 
 fn state_for(worktree: &WorktreeInfo) -> AgentState {
-    let dir = worktree.git_dir.join("gitnado");
+    let dir = worktree.git_dir.join("gittab");
     let turn_running = std::fs::read_dir(&dir)
         .map(|entries| {
             entries
@@ -501,10 +501,10 @@ mod tests {
             is_main: true,
         };
         assert_eq!(state_for(&w), AgentState::Running);
-        std::fs::create_dir_all(w.git_dir.join("gitnado")).unwrap();
-        std::fs::write(w.git_dir.join("gitnado/agent-checkpoint.sh"), "#!/bin/sh").unwrap();
+        std::fs::create_dir_all(w.git_dir.join("gittab")).unwrap();
+        std::fs::write(w.git_dir.join("gittab/agent-checkpoint.sh"), "#!/bin/sh").unwrap();
         assert_eq!(state_for(&w), AgentState::Waiting);
-        std::fs::write(w.git_dir.join("gitnado/turn-abc"), "deadbeef").unwrap();
+        std::fs::write(w.git_dir.join("gittab/turn-abc"), "deadbeef").unwrap();
         assert_eq!(state_for(&w), AgentState::Working);
     }
 

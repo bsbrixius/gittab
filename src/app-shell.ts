@@ -2,7 +2,13 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state, query } from 'lit/decorators.js';
 import { localized, msg } from '@lit/localize';
 import { sharedStyles } from './styles/shared-styles.ts';
-import { repositoryStore, uiStore, type OpenRepository } from './stores/index.ts';
+import {
+  repositoryStore,
+  uiStore,
+  ALL_WORKSPACE_SCOPE,
+  normalizeRepoPathKey,
+  type OpenRepository,
+} from './stores/index.ts';
 import {
   dialogStore,
   dialogs,
@@ -20,6 +26,8 @@ import {
 import { loggers } from './utils/logger.ts';
 import { sweepRepoScopedDialogs } from './utils/repo-scoped-dialogs.ts';
 import { rebasedOntoMessage } from './utils/rebase-messages.ts';
+import { isOverlayOpen } from './utils/overlay-stack.ts';
+import { openRepositoryPath } from './services/repository-open.service.ts';
 import * as watcherService from './services/watcher.service.ts';
 
 const log = loggers.app;
@@ -123,6 +131,10 @@ import './components/dialogs/gn-azure-devops-dialog.ts';
 import './components/dialogs/gn-profile-manager-dialog.ts';
 import './components/dialogs/gn-migration-dialog.ts';
 import './components/dialogs/gn-workspace-manager-dialog.ts';
+import './components/dialogs/gn-repository-manager-dialog.ts';
+import './components/dialogs/gn-workspace-switcher.ts';
+import type { GnRepositoryManagerDialog } from './components/dialogs/gn-repository-manager-dialog.ts';
+import type { GnWorkspaceSwitcher } from './components/dialogs/gn-workspace-switcher.ts';
 import './components/dialogs/gn-scan-repositories-dialog.ts';
 import './components/dialogs/gn-init-dialog.ts';
 import './components/dialogs/gn-hooks-dialog.ts';
@@ -473,40 +485,56 @@ export class AppShell extends LitElement {
       .operation-btn {
         padding: var(--spacing-xxs) var(--spacing-sm);
         border: 1px solid currentColor;
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-radius, 6px);
         background: transparent;
         color: inherit;
         font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-medium);
         cursor: pointer;
-        transition: background-color 0.15s;
+        transition:
+          background-color var(--transition-fast),
+          border-color var(--transition-fast),
+          transform var(--transition-fast);
       }
 
       .operation-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .operation-btn:active:not(:disabled) {
+        transform: translateY(0.5px);
       }
 
       .operation-btn-primary {
-        background: rgba(255, 255, 255, 0.15);
-        border-color: rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.18);
+        border-color: rgba(255, 255, 255, 0.35);
       }
 
       .operation-btn-primary:hover {
-        background: rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.28);
       }
 
       .operation-abort-btn {
         padding: var(--spacing-xxs) var(--spacing-sm);
         border: 1px solid currentColor;
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-radius, 6px);
         background: transparent;
         color: inherit;
         font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-medium);
         cursor: pointer;
-        transition: background-color 0.15s;
+        transition:
+          background-color var(--transition-fast),
+          border-color var(--transition-fast),
+          transform var(--transition-fast);
       }
 
       .operation-abort-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .operation-abort-btn:active:not(:disabled) {
+        transform: translateY(0.5px);
       }
 
       .operation-banner-actions {
@@ -565,18 +593,28 @@ export class AppShell extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
-        transition: all var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          transform var(--transition-fast);
         flex-shrink: 0;
       }
 
       .diff-close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border));
         color: var(--color-text-primary);
+      }
+
+      .diff-close-btn:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
       }
 
       .diff-close-btn svg {
@@ -888,6 +926,8 @@ export class AppShell extends LitElement {
   /** Folder the scan dialog was opened for, and which of its two modes. */
   @state() private repositoryScanPath = '';
   @state() private repositoryScanMode: 'scan' | 'offer' = 'scan';
+  @state() private workspaceManagerInitialId: string | null = null;
+  @state() private workspaceManagerCreateNew = false;
   /**
    * Bumped for every request to show the scan dialog. Dropping the SAME folder
    * onto an open dialog changes neither of the two properties above, so without
@@ -2268,6 +2308,16 @@ export class AppShell extends LitElement {
       nextTab: () => this.cycleRepositoryTab(1),
       previousTab: () => this.cycleRepositoryTab(-1),
       selectTab: (index) => repositoryStore.getState().setActiveIndex(index),
+      openRepositoryManager: () => this.handleOpenRepositoryManager(),
+      quickSwitchWorkspace: () => this.handleQuickSwitchWorkspace(),
+      openWorkspaceManager: () => this.handleOpenWorkspaceManager(),
+      closeTab: () => this.handleCloseActiveTab(),
+      reopenClosedTab: () => {
+        void this.handleReopenClosedTab();
+      },
+      previousWorkspace: () => this.cycleWorkspace(-1),
+      nextWorkspace: () => this.cycleWorkspace(1),
+      selectWorkspace: (index) => this.selectWorkspaceByIndex(index),
     });
 
     // Wire the native application menu. AFTER registerDefaultShortcuts, so the
@@ -3052,7 +3102,7 @@ export class AppShell extends LitElement {
           @click=${this.handleSquashSelection}
           title="Squash the ${count} selected contiguous commits into a single commit"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="9" y1="3" x2="9" y2="21"></line>
             <line x1="15" y1="3" x2="15" y2="21"></line>
@@ -3065,7 +3115,7 @@ export class AppShell extends LitElement {
           @click=${this.handleCreatePatchFromSelection}
           title="Write one .patch file per selected commit, numbered oldest first"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
             <line x1="12" y1="18" x2="12" y2="12"></line>
@@ -3081,7 +3131,7 @@ export class AppShell extends LitElement {
                 @click=${this.handleCompareSelection}
                 title="Compare the two selected commits"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="17 1 21 5 17 9"></polyline>
                   <path d="M3 11V9a4 4 0 014-4h14"></path>
                   <polyline points="7 23 3 19 7 15"></polyline>
@@ -5402,8 +5452,8 @@ export class AppShell extends LitElement {
     try {
       const version = await updateService.getAppVersion();
       await showMessage(
-        'About Gitnado',
-        `Gitnado ${version}\n\nA fully-featured, open-source, cross-platform Git GUI client.`
+        'About GitTab',
+        `GitTab ${version}\n\nA fully-featured, open-source, cross-platform Git GUI client.`
       );
     } catch (error) {
       log.warn('Failed to show the About dialog:', error);
@@ -5433,6 +5483,22 @@ export class AppShell extends LitElement {
     }
     const commands: PaletteCommand[] = [
       ...buildPaletteCommands(this satisfies PaletteCommandHost),
+      {
+        id: 'open-repository-manager',
+        label: 'Open Repository Manager',
+        category: 'navigation',
+        icon: 'folder',
+        shortcut: mod === '⌘' ? '⌘T' : 'Ctrl+T',
+        action: () => this.handleOpenRepositoryManager(),
+      },
+      {
+        id: 'quick-switch-workspace',
+        label: 'Switch Workspace…',
+        category: 'navigation',
+        icon: 'folder',
+        shortcut: mod === '⌘' ? '⌘K' : 'Ctrl+K',
+        action: () => this.handleQuickSwitchWorkspace(),
+      },
       {
         id: 'jira-issues',
         label: 'Jira Issues...',
@@ -6044,6 +6110,108 @@ export class AppShell extends LitElement {
     }
   }
 
+  private handleOpenWorkspaceManager = (
+    e?: CustomEvent<{ createNew?: boolean; workspaceId?: string | null }>,
+  ): void => {
+    this.workspaceManagerCreateNew = Boolean(e?.detail?.createNew);
+    this.workspaceManagerInitialId = e?.detail?.workspaceId ?? null;
+    dialogs.open('workspaceManager');
+  };
+
+  private handleOpenRepositoryManager = (): void => {
+    if (dialogs.isOpen('repositoryManager')) {
+      const dialog = this.shadowRoot?.querySelector(
+        'gn-repository-manager-dialog'
+      ) as GnRepositoryManagerDialog | null;
+      dialog?.focusSearch();
+      return;
+    }
+    dialogs.open('repositoryManager');
+  };
+
+  private handleQuickSwitchWorkspace = (): void => {
+    if (dialogs.isOpen('workspaceSwitcher')) {
+      const switcher = this.shadowRoot?.querySelector(
+        'gn-workspace-switcher'
+      ) as GnWorkspaceSwitcher | null;
+      switcher?.focusSearch();
+      return;
+    }
+    dialogs.open('workspaceSwitcher');
+  };
+
+  private handleCloseActiveTab(): void {
+    if (isOverlayOpen()) return;
+    const active = repositoryStore.getState().getActiveRepository();
+    if (!active) return;
+    repositoryStore.getState().removeRepository(active.repository.path);
+  }
+
+  private async handleReopenClosedTab(): Promise<void> {
+    if (isOverlayOpen()) return;
+    const scopeKey = workspaceStore.getState().activeWorkspaceId ?? ALL_WORKSPACE_SCOPE;
+    const entry = repositoryStore.getState().popClosedTab(scopeKey);
+    if (!entry) {
+      showToast('No closed repository tab to reopen', 'info');
+      return;
+    }
+    const outcome = await openRepositoryPath(entry.path);
+    if (outcome.status === 'error') {
+      showToast(outcome.message ?? `Failed to reopen "${entry.name}"`, 'error');
+    }
+  }
+
+  private cycleWorkspace(offset: number): void {
+    const { workspaces, activeWorkspaceId } = workspaceStore.getState();
+    if (workspaces.length === 0) return;
+    const slots: Array<string | null> = [null, ...workspaces.map((w) => w.id)];
+    const currentIdx = slots.indexOf(activeWorkspaceId);
+    const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextIdx = (baseIdx + offset + slots.length) % slots.length;
+    const nextId = slots[nextIdx];
+    if (nextId === null) {
+      workspaceStore.getState().setActiveWorkspaceId(null);
+      return;
+    }
+    const target = workspaces.find((w) => w.id === nextId);
+    if (target) {
+      void workspaceService.switchToWorkspace(target);
+    }
+  }
+
+  private selectWorkspaceByIndex(index: number): void {
+    if (index === 0) {
+      workspaceStore.getState().setActiveWorkspaceId(null);
+      return;
+    }
+    const target = workspaceStore.getState().workspaces[index - 1];
+    if (!target) return;
+    void workspaceService.switchToWorkspace(target);
+  }
+
+  private handleWorkspaceBatchComplete = (
+    e: CustomEvent<{ paths?: string[]; operation?: 'fetch' | 'pull' }>,
+  ): void => {
+    const activePath = this.activeRepository?.repository.path ?? null;
+    if (activePath) {
+      void this.handleRefresh();
+    }
+    const batchPaths = e.detail?.paths ?? [];
+    if (batchPaths.length === 0) return;
+
+    const batchKeys = new Set(batchPaths.map((p) => normalizeRepoPathKey(p)));
+    const activeKey = activePath ? normalizeRepoPathKey(activePath) : null;
+
+    for (const openRepo of repositoryStore.getState().openRepositories) {
+      const repoPath = openRepo.repository.path;
+      const repoKey = normalizeRepoPathKey(repoPath);
+      if (activeKey && repoKey === activeKey) continue;
+      if (batchKeys.has(repoKey)) {
+        this.scheduleBadgeHydration(repoPath);
+      }
+    }
+  };
+
   private async handleWorkspaceOpenRepoFile(e: CustomEvent<{ repoPath: string; filePath: string; lineNumber: number }>): Promise<void> {
     const { repoPath, filePath } = e.detail;
 
@@ -6194,7 +6362,7 @@ export class AppShell extends LitElement {
     if (!this.fileDragActive || !this.activeRepository) return nothing;
     return html`
       <div class="window-drop-overlay" role="status">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
         </svg>
         <div class="window-drop-overlay-title">Drop a folder to open it</div>
@@ -6232,7 +6400,9 @@ export class AppShell extends LitElement {
             void this.openCommandPalette();
           }}
         @open-profile-manager=${() => { dialogs.open('profileManager'); }}
-        @open-workspace-manager=${() => { dialogs.open('workspaceManager'); }}
+        @open-workspace-manager=${this.handleOpenWorkspaceManager}
+        @open-repository-manager=${this.handleOpenRepositoryManager}
+        @workspace-batch-complete=${this.handleWorkspaceBatchComplete}
         @search-change=${this.handleSearchChange}
         @remote-fetch=${this.requiresRepository(() => {
             // The toolbar's Fetch/Pull/Push buttons run the SAME handlers the
@@ -6293,7 +6463,7 @@ export class AppShell extends LitElement {
                   ? html`
                       <div class="operation-banner ${this.activeRepository.repository.state}">
                         <span class="operation-icon">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
                             <line x1="12" y1="8" x2="12" y2="12"></line>
                             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -6387,7 +6557,7 @@ export class AppShell extends LitElement {
                             @click=${this.handleCloseDiff}
                             title="Close diff (Esc)"
                           >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                               <line x1="18" y1="6" x2="6" y2="18"></line>
                               <line x1="6" y1="6" x2="18" y2="18"></line>
                             </svg>
@@ -6503,7 +6673,7 @@ export class AppShell extends LitElement {
           `
         : html`<gn-welcome
             .dragActive=${this.fileDragActive}
-            @open-workspace-manager=${() => { dialogs.open('workspaceManager'); }}
+            @open-workspace-manager=${this.handleOpenWorkspaceManager}
             @open-profile-manager=${() => { dialogs.open('profileManager'); }}
             @open-repository-scan=${this.handleOpenRepositoryScan}
             @manage-accounts=${this.handleManageAccounts}
@@ -6557,14 +6727,14 @@ export class AppShell extends LitElement {
               ${this.renderMultiCommitActions()}
               <div class="context-menu-divider"></div>
               <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${() => void this.handleQuickAmend()} title="Amend (edit) this commit">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                 </svg>
                 Amend
               </button>
               <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleRewordCommit} title="Change the commit message">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="17" y1="10" x2="3" y2="10"></line>
                   <line x1="21" y1="6" x2="3" y2="6"></line>
                   <line x1="21" y1="14" x2="3" y2="14"></line>
@@ -6574,7 +6744,7 @@ export class AppShell extends LitElement {
               </button>
               <div class="context-menu-divider"></div>
               <button class="context-menu-item" data-testid="fold-staged-into-commit" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleFoldStagedIntoCommit} title="Immediately fold staged changes into this commit and replay later commits">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="16 16 12 12 8 16"></polyline>
                   <line x1="12" y1="12" x2="12" y2="21"></line>
                   <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
@@ -6582,7 +6752,7 @@ export class AppShell extends LitElement {
                 Fold staged into this
               </button>
               <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleFixupCommit} title="Create fixup commit for this commit (requires staged changes)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="17 8 12 3 7 8"></polyline>
                   <line x1="12" y1="3" x2="12" y2="15"></line>
@@ -6590,7 +6760,7 @@ export class AppShell extends LitElement {
                 Fixup into this
               </button>
               <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleSquashCommit} title="Create squash commit for this commit (requires staged changes)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                   <line x1="9" y1="3" x2="9" y2="21"></line>
                   <line x1="15" y1="3" x2="15" y2="21"></line>
@@ -6613,14 +6783,14 @@ export class AppShell extends LitElement {
                 Revert
               </button>
               <button class="context-menu-item" @click=${this.handleCreateTagFromContext}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path>
                   <line x1="7" y1="7" x2="7.01" y2="7"></line>
                 </svg>
                 Create tag
               </button>
               <button class="context-menu-item" @click=${this.handleCreateBranchFromContext}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="6" y1="3" x2="6" y2="15"></line>
                   <circle cx="18" cy="6" r="3"></circle>
                   <circle cx="6" cy="18" r="3"></circle>
@@ -6629,7 +6799,7 @@ export class AppShell extends LitElement {
                 Create branch
               </button>
               <button class="context-menu-item" @click=${this.handleDescribeFromContext} title="Name this commit after the nearest tag (git describe)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="12" y1="16" x2="12" y2="12"></line>
                   <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -6637,7 +6807,7 @@ export class AppShell extends LitElement {
                 Describe this commit
               </button>
               <button class="context-menu-item" @click=${this.handleCreatePatchFromContext}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
                   <line x1="12" y1="18" x2="12" y2="12"></line>
@@ -6681,13 +6851,13 @@ export class AppShell extends LitElement {
                       ?disabled=${this.isRefOperationInFlight()}
                       @click=${this.handleRefCheckout}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="20 6 9 17 4 12"></polyline>
                       </svg>
                       Checkout
                     </button>
                     <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleRefMerge}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="18" cy="18" r="3"></circle>
                         <circle cx="6" cy="6" r="3"></circle>
                         <path d="M6 21V9a9 9 0 0 0 9 9"></path>
@@ -6695,7 +6865,7 @@ export class AppShell extends LitElement {
                       Merge into current branch
                     </button>
                     <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleRefRebase}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="6" y1="3" x2="6" y2="15"></line>
                         <circle cx="18" cy="6" r="3"></circle>
                         <circle cx="6" cy="18" r="3"></circle>
@@ -6717,7 +6887,7 @@ export class AppShell extends LitElement {
                             ?disabled=${this.isRefOperationInFlight()}
                             @click=${this.handleRefDeleteBranch}
                           >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                               <polyline points="3 6 5 6 21 6"></polyline>
                               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                             </svg>
@@ -6732,13 +6902,13 @@ export class AppShell extends LitElement {
                         ?disabled=${this.isRefOperationInFlight()}
                         @click=${this.handleRefCheckout}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
                         Checkout
                       </button>
                       <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleRefMerge}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <circle cx="18" cy="18" r="3"></circle>
                           <circle cx="6" cy="6" r="3"></circle>
                           <path d="M6 21V9a9 9 0 0 0 9 9"></path>
@@ -6746,7 +6916,7 @@ export class AppShell extends LitElement {
                         Merge into current branch
                       </button>
                       <button class="context-menu-item" ?disabled=${this.isRefOperationInFlight()} @click=${this.handleRefRebase}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <line x1="6" y1="3" x2="6" y2="15"></line>
                           <circle cx="18" cy="6" r="3"></circle>
                           <circle cx="6" cy="18" r="3"></circle>
@@ -6761,7 +6931,7 @@ export class AppShell extends LitElement {
                         ?disabled=${this.isRefOperationInFlight()}
                         @click=${this.handleRefCheckout}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
                         Checkout tag
@@ -6772,7 +6942,7 @@ export class AppShell extends LitElement {
                         this.isTagPushInFlight(this.refContextMenu.refName)}
                         @click=${this.handleRefPushTag}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <line x1="12" y1="19" x2="12" y2="5"></line>
                           <polyline points="5 12 12 5 19 12"></polyline>
                         </svg>
@@ -6784,7 +6954,7 @@ export class AppShell extends LitElement {
                         ?disabled=${this.isRefOperationInFlight()}
                         @click=${this.handleRefDeleteTag}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="3 6 5 6 21 6"></polyline>
                           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                         </svg>
@@ -6797,7 +6967,7 @@ export class AppShell extends LitElement {
                    inconsistency the user has to discover by right-clicking. -->
               <div class="context-menu-divider"></div>
               <button class="context-menu-item" @click=${this.handleExportArchiveFromContext}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="21 8 21 21 3 21 3 8"></polyline>
                   <rect x="1" y="3" width="22" height="5"></rect>
                   <line x1="10" y1="12" x2="14" y2="12"></line>
@@ -7111,9 +7281,27 @@ export class AppShell extends LitElement {
 
       <gn-workspace-manager-dialog
         ?open=${dialogs.isOpen('workspaceManager')}
-        @close=${() => { dialogs.close('workspaceManager'); }}
+        .initialWorkspaceId=${this.workspaceManagerInitialId}
+        .createOnOpen=${this.workspaceManagerCreateNew}
+        @close=${() => {
+          this.workspaceManagerCreateNew = false;
+          this.workspaceManagerInitialId = null;
+          dialogs.close('workspaceManager');
+        }}
         @open-repo-file=${this.handleWorkspaceOpenRepoFile}
+        @workspace-batch-complete=${this.handleWorkspaceBatchComplete}
       ></gn-workspace-manager-dialog>
+
+      <gn-repository-manager-dialog
+        ?open=${dialogs.isOpen('repositoryManager')}
+        @close=${() => { dialogs.close('repositoryManager'); }}
+      ></gn-repository-manager-dialog>
+
+      <gn-workspace-switcher
+        ?open=${dialogs.isOpen('workspaceSwitcher')}
+        @close=${() => { dialogs.close('workspaceSwitcher'); }}
+        @open-workspace-manager=${this.handleOpenWorkspaceManager}
+      ></gn-workspace-switcher>
 
       <gn-scan-repositories-dialog
         ?open=${dialogs.isOpen('repositoryScan')}

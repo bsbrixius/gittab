@@ -1,10 +1,10 @@
 import { expect } from '@open-wc/testing';
 import type { Shortcut } from '../keyboard.service.ts';
-import { keyboardService } from '../keyboard.service.ts';
+import { keyboardService, registerDefaultShortcuts } from '../keyboard.service.ts';
 import { pushOverlay, removeOverlay, resetOverlayStack } from '../../utils/overlay-stack.ts';
 
 // Clear localStorage before tests
-const STORAGE_KEY = 'gitnado-keyboard-settings';
+const STORAGE_KEY = 'gittab-keyboard-settings';
 
 describe('keyboard.service', () => {
   beforeEach(() => {
@@ -140,7 +140,7 @@ describe('keyboard.service', () => {
       keyboardService.setVimMode(true);
 
       // Check localStorage was updated
-      const stored = localStorage.getItem('gitnado-keyboard-settings');
+      const stored = localStorage.getItem('gittab-keyboard-settings');
       expect(stored).to.exist;
       const settings = JSON.parse(stored!);
       expect(settings.vimMode).to.be.true;
@@ -445,7 +445,7 @@ describe('keyboard shortcuts must not hijack a <select>', () => {
 
 
 describe('shortcut customization has a single source of truth', () => {
-  const STORAGE_KEY = 'gitnado-keyboard-settings';
+  const STORAGE_KEY = 'gittab-keyboard-settings';
 
   function storedSettings(): { vimMode?: boolean; customBindings?: Record<string, unknown> } {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -679,6 +679,215 @@ describe('modal overlays own the keyboard', () => {
       expect(fired, 'modifier combos stay live behind an overlay').to.equal(1);
     } finally {
       keyboardService.unregister('test-overlay-mod');
+    }
+  });
+});
+
+describe('workspace and tab navigation shortcuts', () => {
+  const registeredIds = [
+    'open-repository-manager',
+    'close-tab',
+    'reopen-closed-tab',
+    'open-workspace-manager',
+    'quick-switch-workspace',
+    'prev-workspace',
+    'next-workspace',
+    'select-workspace-0',
+    'select-workspace-1',
+    'select-workspace-2',
+    'select-workspace-3',
+    'select-workspace-4',
+    'select-workspace-5',
+    'select-workspace-6',
+    'select-workspace-7',
+    'select-workspace-8',
+    'select-workspace-9',
+  ];
+
+  function createBaseActions() {
+    return {
+      navigateUp: () => {},
+      navigateDown: () => {},
+      selectCommit: () => {},
+      stageAll: () => {},
+      unstageAll: () => {},
+      commit: () => {},
+      refresh: () => {},
+      search: () => {},
+      openSettings: () => {},
+      toggleLeftPanel: () => {},
+      toggleRightPanel: () => {},
+    };
+  }
+
+  beforeEach(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    resetOverlayStack();
+    keyboardService.setEnabled(true);
+  });
+
+  afterEach(() => {
+    resetOverlayStack();
+    for (const id of registeredIds) {
+      keyboardService.unregister(id);
+    }
+  });
+
+  it('invokes all registered workspace and tab navigation callbacks', () => {
+    const calls: string[] = [];
+    const selectedWorkspaces: number[] = [];
+
+    registerDefaultShortcuts({
+      ...createBaseActions(),
+      openRepositoryManager: () => calls.push('openRepositoryManager'),
+      closeTab: () => calls.push('closeTab'),
+      reopenClosedTab: () => calls.push('reopenClosedTab'),
+      openWorkspaceManager: () => calls.push('openWorkspaceManager'),
+      quickSwitchWorkspace: () => calls.push('quickSwitchWorkspace'),
+      previousWorkspace: () => calls.push('previousWorkspace'),
+      nextWorkspace: () => calls.push('nextWorkspace'),
+      selectWorkspace: (index) => selectedWorkspaces.push(index),
+    });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 't', ctrlKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', ctrlKey: true }));
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 't', ctrlKey: true, shiftKey: true }),
+    );
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'w', ctrlKey: true, shiftKey: true }),
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }));
+
+    for (let n = 0; n <= 9; n++) {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: String(n), code: `Digit${n}`, altKey: true }),
+      );
+    }
+
+    expect(calls).to.deep.equal([
+      'openRepositoryManager',
+      'closeTab',
+      'reopenClosedTab',
+      'openWorkspaceManager',
+      'quickSwitchWorkspace',
+      'previousWorkspace',
+      'nextWorkspace',
+    ]);
+    expect(selectedWorkspaces).to.deep.equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+    // Verify expected IDs and categories
+    const bindings = new Map(keyboardService.getAllBindings().map((b) => [b.id, b]));
+    expect(bindings.get('open-repository-manager')?.category).to.equal('Navigation');
+    expect(bindings.get('close-tab')?.category).to.equal('View');
+    expect(bindings.get('reopen-closed-tab')?.category).to.equal('View');
+    expect(bindings.get('open-workspace-manager')?.category).to.equal('Navigation');
+    expect(bindings.get('quick-switch-workspace')?.category).to.equal('Navigation');
+    expect(bindings.get('prev-workspace')?.category).to.equal('Navigation');
+    expect(bindings.get('next-workspace')?.category).to.equal('Navigation');
+    expect(bindings.get('select-workspace-0')?.category).to.equal('Navigation');
+    expect(bindings.get('select-workspace-9')?.category).to.equal('Navigation');
+  });
+
+  it('normalizes macOS Option+digit events via e.code Digit0-Digit9', () => {
+    const selectedWorkspaces: number[] = [];
+
+    registerDefaultShortcuts({
+      ...createBaseActions(),
+      selectWorkspace: (index) => selectedWorkspaces.push(index),
+    });
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '¡', code: 'Digit1', altKey: true }),
+    );
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'º', code: 'Digit0', altKey: true }),
+    );
+
+    expect(selectedWorkspaces).to.deep.equal([1, 0]);
+  });
+
+  it('does not intercept Ctrl+W dispatched from inside gn-terminal-panel', () => {
+    let closed = 0;
+    registerDefaultShortcuts({
+      ...createBaseActions(),
+      closeTab: () => {
+        closed++;
+      },
+    });
+
+    const terminal = document.createElement('gn-terminal-panel');
+    const textarea = document.createElement('textarea');
+    terminal.append(textarea);
+    document.body.append(terminal);
+
+    try {
+      const ev = new KeyboardEvent('keydown', {
+        key: 'w',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      });
+      textarea.dispatchEvent(ev);
+
+      expect(closed, 'terminal must own Ctrl+W').to.equal(0);
+      expect(ev.defaultPrevented, 'Ctrl+W must not be prevented in terminal').to.be.false;
+    } finally {
+      terminal.remove();
+    }
+  });
+
+  it('blocks Alt+1 and Alt+ArrowRight when an overlay is open or focus is in an input', () => {
+    const selected: number[] = [];
+    let nextCount = 0;
+
+    registerDefaultShortcuts({
+      ...createBaseActions(),
+      selectWorkspace: (index) => selected.push(index),
+      nextWorkspace: () => {
+        nextCount++;
+      },
+    });
+
+    const overlay = {};
+    pushOverlay(overlay);
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '1', code: 'Digit1', altKey: true }),
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }));
+    expect(selected, 'Alt+1 blocked behind overlay').to.be.empty;
+    expect(nextCount, 'Alt+ArrowRight blocked behind overlay').to.equal(0);
+    removeOverlay(overlay);
+
+    const input = document.createElement('input');
+    document.body.append(input);
+    try {
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: '1',
+          code: 'Digit1',
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }),
+      );
+      expect(selected, 'Alt+1 blocked inside input').to.be.empty;
+      expect(nextCount, 'Alt+ArrowRight blocked inside input').to.equal(0);
+    } finally {
+      input.remove();
     }
   });
 });

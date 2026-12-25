@@ -2332,8 +2332,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "gitnado"
-version = "1.1.5"
+name = "gittab"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "async-trait",

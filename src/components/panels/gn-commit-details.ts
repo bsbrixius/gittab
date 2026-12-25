@@ -1538,7 +1538,7 @@ export class GnCommitDetails extends LitElement {
                 @click=${() => this.handleIssueClick(ref.number)}
                 title="${closes ? `Closes issue #${ref.number}` : `References issue #${ref.number}`}"
               >
-                <svg class="issue-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="issue-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="12" y1="8" x2="12" y2="12"></line>
                   <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -1616,7 +1616,7 @@ export class GnCommitDetails extends LitElement {
             title="View file history"
             @click=${(e: Event) => this.handleHistoryClick(file, e)}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
@@ -1627,7 +1627,7 @@ export class GnCommitDetails extends LitElement {
               title="View file blame"
               @click=${(e: Event) => this.handleBlameClick(file, e)}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
@@ -1775,14 +1775,14 @@ export class GnCommitDetails extends LitElement {
     return html`
       <div class="context-menu" style="left: ${x}px; top: ${y}px">
         <button class="context-menu-item" @click=${this.handleContextViewDiff}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v18M3 12h18"></path>
           </svg>
           View diff
         </button>
         ${canBlame ? html`
           <button class="context-menu-item" @click=${this.handleContextViewBlame}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
@@ -1790,7 +1790,7 @@ export class GnCommitDetails extends LitElement {
           </button>
         ` : nothing}
         <button class="context-menu-item" @click=${this.handleContextViewHistory}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
@@ -1798,7 +1798,7 @@ export class GnCommitDetails extends LitElement {
         </button>
         ${canRestore ? html`
           <button class="context-menu-item" @click=${this.handleContextRestoreFile}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
               <polyline points="3 3 3 8 8 8"></polyline>
             </svg>
@@ -1808,7 +1808,7 @@ export class GnCommitDetails extends LitElement {
         <div class="context-menu-divider"></div>
         ${canOpen ? html`
           <button class="context-menu-item" @click=${this.handleContextOpenInEditor}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
               <polyline points="15 3 21 3 21 9"></polyline>
               <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -1817,7 +1817,7 @@ export class GnCommitDetails extends LitElement {
           </button>
         ` : nothing}
         <button class="context-menu-item" @click=${this.handleContextCopyPath}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
@@ -1855,7 +1855,7 @@ export class GnCommitDetails extends LitElement {
                 this.showAiExplain = !this.showAiExplain;
               }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z"></path>
               </svg>
               ${this.showAiExplain ? 'Hide Explanation' : 'Explain Commit'}
@@ -1884,11 +1884,11 @@ export class GnCommitDetails extends LitElement {
                     (ref) => html`
                       <span class="ref-badge ${this.getRefClass(ref.refType)} ${ref.isHead ? 'head' : ''}">
                         ${ref.refType === 'tag'
-                          ? html`<svg class="ref-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          ? html`<svg class="ref-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
                               <line x1="7" y1="7" x2="7.01" y2="7"></line>
                             </svg>`
-                          : html`<svg class="ref-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          : html`<svg class="ref-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                               <line x1="6" y1="3" x2="6" y2="15"></line>
                               <circle cx="18" cy="6" r="3"></circle>
                               <circle cx="6" cy="18" r="3"></circle>
@@ -1931,7 +1931,7 @@ export class GnCommitDetails extends LitElement {
               @click=${this.copyFullSha}
               title="Copy full SHA (${this.commit.oid})"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                 <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
               </svg>

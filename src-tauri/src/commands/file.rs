@@ -406,7 +406,7 @@ pub async fn open_in_configured_editor(
         }
         Some(editor_cmd) if is_terminal_editor(&editor_cmd) => Ok(editor_unavailable(format!(
             "The configured editor ({editor_cmd}) requires a terminal and cannot open files \
-             from Gitnado. Configure a GUI editor in Git settings."
+             from GitTab. Configure a GUI editor in Git settings."
         ))),
         Some(editor_cmd) => {
             // Parse the editor command and add line number support
@@ -736,7 +736,7 @@ mod tests {
     #[test]
     fn terminal_editor_fallback_reports_that_no_file_was_opened() {
         let result = editor_unavailable(
-            "The configured editor (vim) requires a terminal and cannot open files from Gitnado.",
+            "The configured editor (vim) requires a terminal and cannot open files from GitTab.",
         );
 
         assert!(!result.success);

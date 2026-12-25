@@ -202,26 +202,26 @@ export class GnProgressIndicator extends LitElement {
       case 'fetch':
       case 'pull':
         return html`
-          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 11-6.219-8.56"></path>
           </svg>
         `;
       case 'push':
         return html`
-          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 19V5M5 12l7-7 7 7"></path>
           </svg>
         `;
       case 'clone':
         return html`
-          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2"></rect>
             <path d="M12 8v8M8 12h8"></path>
           </svg>
         `;
       case 'checkout':
         return html`
-          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7"></path>
             <path d="M15 4l5.447 2.724A1 1 0 0 1 21 7.618v10.764a1 1 0 0 1-1.447.894L15 17"></path>
           </svg>
@@ -229,7 +229,7 @@ export class GnProgressIndicator extends LitElement {
       case 'rebase':
       case 'merge':
         return html`
-          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="18" cy="18" r="3"></circle>
             <circle cx="6" cy="6" r="3"></circle>
             <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
@@ -238,7 +238,7 @@ export class GnProgressIndicator extends LitElement {
         `;
       default:
         return html`
-          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="progress-icon spinning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <path d="M12 6v6l4 2"></path>
           </svg>
@@ -278,7 +278,7 @@ export class GnProgressIndicator extends LitElement {
                 title="Cancel"
                 aria-label="Cancel ${op.type}"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>

@@ -379,8 +379,8 @@ describe('workspace batch operations and a repository with no remote', () => {
     // caller of `hasConfiguredRemote`. It was not one: it re-implemented
     // "there is at least one remote" inline, which left the shared predicate
     // with a single caller two lines below itself and the doc untrue.
-    const source = await fetch('/src/components/dialogs/gn-workspace-manager-dialog.ts');
-    expect(source.ok, 'the dialog source is served to the test runner').to.equal(true);
+    const source = await fetch('/src/services/workspace.service.ts');
+    expect(source.ok, 'the batch service source is served to the test runner').to.equal(true);
     const text = await source.text();
 
     // Asserted as booleans, not with `.to.contain`: a failure there prints the

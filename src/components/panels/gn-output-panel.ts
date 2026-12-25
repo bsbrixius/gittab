@@ -111,13 +111,14 @@ export class GnOutputPanel extends LitElement {
       .close-btn {
         font-size: var(--font-size-xs);
         padding: 2px 8px;
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-icon-radius, 6px);
         color: var(--color-text-muted);
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .entries {
@@ -370,7 +371,7 @@ export class GnOutputPanel extends LitElement {
     const duration =
       entry.durationMs === undefined ? '' : formatDuration(entry.durationMs);
     const tooltip = synthesized
-      ? `${line}\n\nEquivalent command — Gitnado performed this with libgit2 (IPC: ${entry.command})`
+      ? `${line}\n\nEquivalent command — GitTab performed this with libgit2 (IPC: ${entry.command})`
       : line;
 
     return html`
@@ -380,7 +381,7 @@ export class GnOutputPanel extends LitElement {
           @click=${() => this.toggleEntry(entry.id)}
           title="${tooltip}"
         >
-          <svg class="expand-icon ${expanded ? 'expanded' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="expand-icon ${expanded ? 'expanded' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
           <span class="status-dot ${statusClass}"></span>
@@ -486,7 +487,7 @@ export class GnOutputPanel extends LitElement {
       </div>
       ${hasSynthesized
         ? html`<div class="legend">
-            ${SYNTHESIZED_MARK} Gitnado runs these operations with libgit2 —
+            ${SYNTHESIZED_MARK} GitTab runs these operations with libgit2 —
             the line shown is the equivalent <code>git</code> command, not one
             that was executed.
           </div>`

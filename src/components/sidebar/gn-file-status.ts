@@ -140,13 +140,14 @@ export class GnFileStatus extends LitElement {
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-icon-radius, 6px);
         color: var(--color-text-muted);
       }
 
       .section-action:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .file-list {
@@ -2503,8 +2504,7 @@ export class GnFileStatus extends LitElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
-                  >
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
                 </button>
@@ -2522,8 +2522,7 @@ export class GnFileStatus extends LitElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
-                  >
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
@@ -2541,8 +2540,7 @@ export class GnFileStatus extends LitElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
-                  >
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                   </svg>
@@ -2600,8 +2598,7 @@ export class GnFileStatus extends LitElement {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="2"
-                    >
+                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
                   </button>
@@ -2618,8 +2615,7 @@ export class GnFileStatus extends LitElement {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="2"
-                    >
+                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19"></line>
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
@@ -2636,8 +2632,7 @@ export class GnFileStatus extends LitElement {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="2"
-                    >
+                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="18" y1="6" x2="6" y2="18"></line>
                       <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
@@ -2668,8 +2663,7 @@ export class GnFileStatus extends LitElement {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
-        >
+          stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
         <svg class="folder-icon" viewBox="0 0 24 24" fill="currentColor">
@@ -2698,8 +2692,7 @@ export class GnFileStatus extends LitElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
-                  >
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
                 </button>
@@ -2717,8 +2710,7 @@ export class GnFileStatus extends LitElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
-                  >
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                   </svg>
@@ -2736,8 +2728,7 @@ export class GnFileStatus extends LitElement {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
-                  >
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                   </svg>
@@ -2882,8 +2873,7 @@ export class GnFileStatus extends LitElement {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
-                >
+                  stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
                 Unstage
@@ -2899,8 +2889,7 @@ export class GnFileStatus extends LitElement {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
-                >
+                  stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
@@ -2912,8 +2901,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v18M3 12h18"></path>
           </svg>
           View diff
@@ -2929,8 +2917,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
@@ -2948,8 +2935,7 @@ export class GnFileStatus extends LitElement {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
-              >
+                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
@@ -2965,8 +2951,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path
               d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
             ></path>
@@ -2985,8 +2970,7 @@ export class GnFileStatus extends LitElement {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
-              >
+                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path
                   d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
                 ></path>
@@ -3003,8 +2987,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path
               d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
@@ -3025,8 +3008,7 @@ export class GnFileStatus extends LitElement {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
-                >
+                  stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="4.9" y1="4.9" x2="19.1" y2="19.1"></line>
                 </svg>
@@ -3043,8 +3025,7 @@ export class GnFileStatus extends LitElement {
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="2"
-                      >
+                        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <line x1="4.9" y1="4.9" x2="19.1" y2="19.1"></line>
                       </svg>
@@ -3068,8 +3049,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
             <path
               d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
@@ -3096,9 +3076,8 @@ export class GnFileStatus extends LitElement {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
+          stroke-width="1.75"
+          aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
@@ -3123,9 +3102,8 @@ export class GnFileStatus extends LitElement {
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
-                  aria-hidden="true"
-                >
+                  stroke-width="1.75"
+                  aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -3175,8 +3153,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.5"
-          >
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path>
             <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
@@ -3220,8 +3197,7 @@ export class GnFileStatus extends LitElement {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
-              >
+                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <line x1="3" y1="12" x2="21" y2="12"></line>
                 <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -3259,8 +3235,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
           <span class="section-title">Staged</span>
@@ -3295,8 +3270,7 @@ export class GnFileStatus extends LitElement {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="2"
-                    >
+                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
                   </button>
@@ -3328,8 +3302,7 @@ export class GnFileStatus extends LitElement {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-          >
+            stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
           <span class="section-title">Changes</span>
@@ -3364,8 +3337,7 @@ export class GnFileStatus extends LitElement {
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="2"
-                    >
+                      stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19"></line>
                       <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>

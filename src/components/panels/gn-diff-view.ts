@@ -1787,7 +1787,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
   private renderConflictedNotice(): ReturnType<typeof html> {
     return html`
       <div class="conflict-redirect">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
           <line x1="12" y1="9" x2="12" y2="13"></line>
           <line x1="12" y1="17" x2="12.01" y2="17"></line>
@@ -2805,7 +2805,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
           ?disabled=${this.diffMutationInProgress}
           title="Unstage this hunk"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
           Unstage
@@ -2817,7 +2817,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
           ?disabled=${this.diffMutationInProgress}
           title="Stage this hunk"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
@@ -3099,7 +3099,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
             @click=${this.unstageSelectedLines}
             ?disabled=${this.diffMutationInProgress}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
             Unstage Selected
@@ -3110,7 +3110,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
             @click=${this.stageSelectedLines}
             ?disabled=${this.diffMutationInProgress}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
@@ -3149,14 +3149,14 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
     return html`
       <div class="context-menu" style="left: ${x}px; top: ${y}px">
         <button class="context-menu-item" @click=${this.handleContextCopySelection}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
           Copy selection
         </button>
         <button class="context-menu-item" @click=${this.handleContextCopyLine}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>
@@ -3170,7 +3170,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
               @click=${this.handleContextUnstageLine}
               ?disabled=${this.diffMutationInProgress}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
               Unstage line
@@ -3181,7 +3181,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
               @click=${this.handleContextStageLine}
               ?disabled=${this.diffMutationInProgress}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
@@ -3197,7 +3197,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
               @click=${this.handleContextUnstageHunk}
               ?disabled=${this.diffMutationInProgress}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
               Unstage hunk
@@ -3208,7 +3208,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
               @click=${this.handleContextStageHunk}
               ?disabled=${this.diffMutationInProgress}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
@@ -3277,7 +3277,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
             ?disabled=${this.saving}
             title="Exit edit mode"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
@@ -3333,7 +3333,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
               ?disabled=${this.launchingDiffTool}
               title="Open in external diff tool"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                 <polyline points="15 3 21 3 21 9"></polyline>
                 <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -3346,7 +3346,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
               @click=${this.toggleLineSelectionMode}
               title="Toggle line selection mode for staging individual lines"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 11l3 3L22 4"></path>
                 <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path>
               </svg>
@@ -3359,7 +3359,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
                 @click=${this.goToPrevHunk}
                 title="Previous change (Alt+Up)"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="18 15 12 9 6 15"></polyline>
                 </svg>
               </button>
@@ -3369,7 +3369,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
                 @click=${this.goToNextHunk}
                 title="Next change (Alt+Down)"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </button>
@@ -3382,7 +3382,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
                   @click=${this.toggleEditMode}
                   title="Edit file"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                   </svg>
@@ -3429,7 +3429,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
             @click=${this.toggleWordWrap}
             title="Toggle word wrap"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="3" y1="6" x2="21" y2="6"></line>
               <line x1="3" y1="12" x2="15" y2="12"></line>
               <path d="M15 12a3 3 0 1 1 0 6H9"></path>
@@ -3441,7 +3441,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
             @click=${() => this.setViewMode('unified')}
             title="Unified view"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2"></rect>
               <line x1="3" y1="9" x2="21" y2="9"></line>
               <line x1="3" y1="15" x2="21" y2="15"></line>
@@ -3452,7 +3452,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
             @click=${() => this.setViewMode('split')}
             title="Split view"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2"></rect>
               <line x1="12" y1="3" x2="12" y2="21"></line>
             </svg>
@@ -3462,7 +3462,7 @@ export class GnDiffView extends CodeRenderMixin(LitElement) {
       ${this.hasPartialStaging && this.file && !this.file.isStaged
         ? html`
             <div class="partial-staging-info">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <line x1="12" y1="8" x2="12" y2="12"></line>
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>

@@ -116,8 +116,8 @@ export class GnReflogDialog extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -125,8 +125,9 @@ export class GnReflogDialog extends LitElement {
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .close-btn svg {
@@ -981,7 +982,7 @@ export class GnReflogDialog extends LitElement {
       <div class="dialog">
         <div class="header">
           <div class="header-left">
-            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="1 4 1 10 7 10"></polyline>
               <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
             </svg>
@@ -991,7 +992,7 @@ export class GnReflogDialog extends LitElement {
             </div>
           </div>
           <button class="close-btn" @click=${this.dismiss}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -1048,7 +1049,7 @@ export class GnReflogDialog extends LitElement {
             ?disabled=${this.resetting || this.repositoryBusy}
             @click=${this.handleContextCheckout}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="1 4 1 10 7 10"></polyline>
               <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
             </svg>
@@ -1057,7 +1058,7 @@ export class GnReflogDialog extends LitElement {
           <div class="context-menu-divider"></div>
         ` : nothing}
         <button class="context-menu-item" @click=${this.handleContextShowCommit}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <line x1="12" y1="3" x2="12" y2="9"></line>
             <line x1="12" y1="15" x2="12" y2="21"></line>
@@ -1065,7 +1066,7 @@ export class GnReflogDialog extends LitElement {
           Show commit details
         </button>
         <button class="context-menu-item" @click=${this.handleContextCopyHash}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
           </svg>

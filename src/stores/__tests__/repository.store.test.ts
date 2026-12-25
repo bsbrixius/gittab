@@ -1,6 +1,12 @@
 import { expect } from '@open-wc/testing';
-import { repositoryStore } from '../repository.store.ts';
-import type { Repository } from '../../types/git.types.ts';
+import {
+  repositoryStore,
+  ALL_WORKSPACE_SCOPE,
+  type ClosedTabEntry,
+} from '../repository.store.ts';
+import { commitsStore } from '../commits.store.ts';
+import { workspaceStore } from '../workspace.store.ts';
+import type { Repository, Commit } from '../../types/git.types.ts';
 
 describe('repository.store', () => {
   // Create mock repository
@@ -20,8 +26,9 @@ describe('repository.store', () => {
   }
 
   beforeEach(() => {
-    // Reset store before each test
+    // Reset stores before each test
     repositoryStore.getState().reset();
+    workspaceStore.getState().reset();
   });
 
   describe('initial state', () => {
@@ -425,6 +432,188 @@ describe('repository.store', () => {
       const active = repositoryStore.getState().getActiveRepository();
       expect(active).to.not.be.null;
       expect(active?.repository.path).to.equal('/test/path');
+    });
+  });
+
+  describe('replaceOpenRepositories', () => {
+    it('preserves loaded state for repos shared across workspaces and deduplicates', () => {
+      repositoryStore.getState().addRepository(createMockRepo('/repo/shared', 'shared'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/old', 'old'));
+      repositoryStore.getState().updateRepoData('/repo/shared', {
+        remotes: [{ name: 'origin', url: 'https://example.com/shared.git', pushUrl: null }],
+      });
+
+      repositoryStore.getState().replaceOpenRepositories([
+        createMockRepo('/repo/shared', 'shared'),
+        createMockRepo('/repo/new', 'new'),
+        createMockRepo('/repo/shared', 'shared'),
+      ]);
+
+      const state = repositoryStore.getState();
+      expect(state.openRepositories.map((r) => r.repository.path)).to.deep.equal([
+        '/repo/shared',
+        '/repo/new',
+      ]);
+      expect(state.openRepositories[0].remotesLoaded).to.equal(true);
+      expect(state.openRepositories[0].remotes).to.have.length(1);
+      expect(state.openRepositories[1].remotesLoaded).to.equal(false);
+      expect(state.persistedOpenRepos.map((r) => r.path)).to.deep.equal([
+        '/repo/shared',
+        '/repo/new',
+      ]);
+    });
+
+    it('evicts removed repos from commitsStore', () => {
+      repositoryStore.getState().addRepository(createMockRepo('/repo/keep', 'keep'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/drop', 'drop'));
+      const dummyCommit = { oid: 'abc123' } as unknown as Commit;
+      commitsStore.getState().setCommits([dummyCommit], '/repo/keep');
+      commitsStore.getState().setCommits([dummyCommit], '/repo/drop');
+
+      repositoryStore.getState().replaceOpenRepositories([createMockRepo('/repo/keep', 'keep')]);
+
+      expect(commitsStore.getState().commitsByRepo['/repo/drop']).to.be.undefined;
+      expect(commitsStore.getState().activeRepoPath).to.equal('/repo/keep');
+    });
+
+    it('selects explicit activePath, preserves previous active when omitted, falls back to 0, or -1 when empty', () => {
+      repositoryStore.getState().addRepository(createMockRepo('/repo/a', 'a'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/b', 'b'));
+
+      // Explicit activePath
+      repositoryStore.getState().replaceOpenRepositories(
+        [createMockRepo('/repo/a', 'a'), createMockRepo('/repo/c', 'c')],
+        '/repo/c',
+      );
+      expect(repositoryStore.getState().activeIndex).to.equal(1);
+
+      // Preserves previous active (/repo/c) when still present
+      repositoryStore.getState().replaceOpenRepositories([
+        createMockRepo('/repo/d', 'd'),
+        createMockRepo('/repo/c', 'c'),
+      ]);
+      expect(repositoryStore.getState().activeIndex).to.equal(1);
+
+      // Falls back to index 0 when previous active is gone
+      repositoryStore.getState().replaceOpenRepositories([
+        createMockRepo('/repo/x', 'x'),
+        createMockRepo('/repo/y', 'y'),
+      ]);
+      expect(repositoryStore.getState().activeIndex).to.equal(0);
+
+      // Sets -1 when list is empty
+      repositoryStore.getState().replaceOpenRepositories([]);
+      expect(repositoryStore.getState().activeIndex).to.equal(-1);
+      expect(repositoryStore.getState().openRepositories).to.have.length(0);
+    });
+  });
+
+  describe('closed-tab history (closedTabsByScope & popClosedTab)', () => {
+    it('records closed tabs under the active workspace scope or ALL_WORKSPACE_SCOPE', () => {
+      repositoryStore.getState().addRepository(createMockRepo('/repo/all-1', 'all-1'));
+      repositoryStore.getState().removeRepository('/repo/all-1');
+
+      expect(repositoryStore.getState().closedTabsByScope[ALL_WORKSPACE_SCOPE]).to.deep.equal([
+        { path: '/repo/all-1', name: 'all-1' },
+      ]);
+
+      workspaceStore.getState().setActiveWorkspaceId('ws-a');
+      repositoryStore.getState().addRepository(createMockRepo('/repo/a-1', 'a-1'));
+      repositoryStore.getState().removeRepository('/repo/a-1');
+
+      expect(repositoryStore.getState().closedTabsByScope['ws-a']).to.deep.equal([
+        { path: '/repo/a-1', name: 'a-1' },
+      ]);
+      // Other scopes remain untouched
+      expect(repositoryStore.getState().closedTabsByScope[ALL_WORKSPACE_SCOPE]).to.deep.equal([
+        { path: '/repo/all-1', name: 'all-1' },
+      ]);
+    });
+
+    it('deduplicates older entries when the same path is closed again', () => {
+      repositoryStore.getState().addRepository(createMockRepo('/repo/one', 'one'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/two', 'two'));
+      repositoryStore.getState().removeRepository('/repo/one');
+      repositoryStore.getState().removeRepository('/repo/two');
+
+      // Reopen and close /repo/one again — it should move to the top (most recent)
+      repositoryStore.getState().addRepository(createMockRepo('/repo/one', 'one'));
+      repositoryStore.getState().removeRepository('/repo/one');
+
+      const poppedFirst: ClosedTabEntry | null = repositoryStore
+        .getState()
+        .popClosedTab(ALL_WORKSPACE_SCOPE);
+      const poppedSecond = repositoryStore.getState().popClosedTab(ALL_WORKSPACE_SCOPE);
+      const poppedThird = repositoryStore.getState().popClosedTab(ALL_WORKSPACE_SCOPE);
+
+      expect(poppedFirst).to.deep.equal({ path: '/repo/one', name: 'one' });
+      expect(poppedSecond).to.deep.equal({ path: '/repo/two', name: 'two' });
+      expect(poppedThird).to.be.null;
+    });
+
+    it('caps each scope at 20 entries, dropping the oldest', () => {
+      for (let i = 1; i <= 25; i++) {
+        repositoryStore.getState().addRepository(createMockRepo(`/repo/${i}`, `repo-${i}`));
+        repositoryStore.getState().removeRepository(`/repo/${i}`);
+      }
+
+      const stack = repositoryStore.getState().closedTabsByScope[ALL_WORKSPACE_SCOPE];
+      expect(stack).to.have.length(20);
+      expect(stack[0]).to.deep.equal({ path: '/repo/6', name: 'repo-6' });
+      expect(stack[19]).to.deep.equal({ path: '/repo/25', name: 'repo-25' });
+    });
+
+    it('does NOT record replaced tabs during replaceOpenRepositories', () => {
+      workspaceStore.getState().setActiveWorkspaceId('ws-a');
+      repositoryStore.getState().addRepository(createMockRepo('/repo/old-1', 'old-1'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/old-2', 'old-2'));
+
+      repositoryStore
+        .getState()
+        .replaceOpenRepositories([createMockRepo('/repo/new-1', 'new-1')]);
+
+      expect(repositoryStore.getState().closedTabsByScope).to.deep.equal({});
+      expect(repositoryStore.getState().popClosedTab('ws-a')).to.be.null;
+    });
+
+    it('pops LIFO per scope only and skips any path already open in openRepositories', () => {
+      workspaceStore.getState().setActiveWorkspaceId('ws-a');
+      repositoryStore.getState().addRepository(createMockRepo('/repo/a1', 'a1'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/a2', 'a2'));
+      repositoryStore.getState().addRepository(createMockRepo('/repo/a3', 'a3'));
+      repositoryStore.getState().removeRepository('/repo/a1');
+      repositoryStore.getState().removeRepository('/repo/a2');
+      repositoryStore.getState().removeRepository('/repo/a3');
+
+      // Different workspace scope has nothing to pop
+      expect(repositoryStore.getState().popClosedTab('ws-b')).to.be.null;
+
+      // Manually reopen /repo/a3 before popping — popClosedTab must skip it and return /repo/a2
+      repositoryStore.getState().addRepository(createMockRepo('/repo/a3', 'a3'));
+      expect(repositoryStore.getState().popClosedTab('ws-a')).to.deep.equal({
+        path: '/repo/a2',
+        name: 'a2',
+      });
+      expect(repositoryStore.getState().popClosedTab('ws-a')).to.deep.equal({
+        path: '/repo/a1',
+        name: 'a1',
+      });
+      expect(repositoryStore.getState().popClosedTab('ws-a')).to.be.null;
+    });
+
+    it('clears closedTabsByScope on reset and does not persist it to localStorage', () => {
+      repositoryStore.getState().addRepository(createMockRepo('/repo/temp', 'temp'));
+      repositoryStore.getState().removeRepository('/repo/temp');
+
+      const persistedRaw = localStorage.getItem('gittab-repositories');
+      if (persistedRaw) {
+        const persisted = JSON.parse(persistedRaw);
+        expect(persisted.state).to.not.have.property('closedTabsByScope');
+      }
+
+      repositoryStore.getState().reset();
+      expect(repositoryStore.getState().closedTabsByScope).to.deep.equal({});
+      expect(repositoryStore.getState().popClosedTab(ALL_WORKSPACE_SCOPE)).to.be.null;
     });
   });
 

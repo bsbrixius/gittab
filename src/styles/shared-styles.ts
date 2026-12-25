@@ -103,6 +103,135 @@ export const focusRingStyles = css`
 `;
 
 /**
+ * GitTab Visual button & stroke-icon baseline.
+ *
+ * Adopted into every shadow root through `sharedStyles` so all 89 Lit
+ * components share the unified 1.75px rounded icon stroke language and
+ * tactile architectural button states. Excludes `.graph-svg` and any icon
+ * explicitly marked `[data-preserve-stroke]`.
+ */
+export const gitTabVisualStyles = css`
+  svg[stroke='currentColor']:not(.graph-svg):not([data-preserve-stroke]) {
+    stroke-width: var(--icon-stroke-width, 1.75);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  button svg {
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: var(--btn-radius, 6px);
+    border: 1px solid transparent;
+    font-weight: var(--font-weight-medium);
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  .btn-primary {
+    background: var(--btn-primary-gradient, var(--color-primary));
+    color: var(--color-text-inverse);
+    border-color: color-mix(in srgb, var(--color-primary) 80%, transparent);
+    box-shadow: var(--btn-primary-shadow, none);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
+    box-shadow: var(--btn-shadow-hover, none);
+  }
+
+  .btn-secondary {
+    background: var(--btn-surface, var(--color-bg-tertiary));
+    color: var(--color-text-primary);
+    border-color: var(--btn-border, var(--color-border));
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--btn-surface-hover, var(--color-bg-hover));
+    border-color: var(--btn-border-hover, var(--color-border-strong));
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-text-secondary);
+    border-color: transparent;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--btn-surface-hover, var(--color-bg-hover));
+    border-color: var(--btn-border-hover, var(--color-border));
+    color: var(--color-text-primary);
+  }
+
+  .btn-danger {
+    background: var(--color-error);
+    color: #ffffff;
+    border-color: color-mix(in srgb, var(--color-error) 85%, #000000);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-error) 88%, #000000);
+    box-shadow: var(--btn-shadow-hover, none);
+  }
+
+  .btn-danger-outline {
+    background: var(--btn-danger-bg, rgba(234, 67, 53, 0.1));
+    color: var(--color-error);
+    border-color: var(--btn-danger-border, var(--color-error));
+  }
+
+  .btn-danger-outline:hover:not(:disabled) {
+    background: var(--btn-danger-hover-bg, rgba(234, 67, 53, 0.18));
+  }
+
+  .btn-icon,
+  .icon-btn,
+  .close-btn,
+  .section-action {
+    border: 1px solid transparent;
+    border-radius: var(--btn-icon-radius, 6px);
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      transform var(--transition-fast);
+  }
+
+  .btn-icon:hover:not(:disabled),
+  .icon-btn:hover:not(:disabled),
+  .close-btn:hover:not(:disabled),
+  .section-action:hover:not(:disabled) {
+    background: var(--btn-surface-hover, var(--color-bg-hover));
+    border-color: var(--btn-border-hover, var(--color-border));
+    color: var(--color-text-primary);
+  }
+
+  .btn-icon:active:not(:disabled),
+  .icon-btn:active:not(:disabled),
+  .close-btn:active:not(:disabled),
+  .section-action:active:not(:disabled) {
+    background: var(--btn-surface-active, var(--color-bg-tertiary));
+  }
+
+  .btn:active:not(:disabled),
+  .btn-icon:active:not(:disabled),
+  .icon-btn:active:not(:disabled),
+  .close-btn:active:not(:disabled),
+  .section-action:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+`;
+
+/**
  * Shared styles for Lit components
  * Import into component static styles array
  */
@@ -122,6 +251,9 @@ export const sharedStyles = css`
 
   /* Honour the OS "reduce motion" setting inside this shadow root */
   ${reducedMotionStyles}
+
+  /* GitTab Visual button & stroke-icon baseline */
+  ${gitTabVisualStyles}
 
   /* Button reset */
   button {
@@ -228,44 +360,95 @@ export const buttonStyles = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--spacing-xs);
+    gap: 6px;
     padding: var(--spacing-xs) var(--spacing-sm);
-    border-radius: var(--radius-md);
+    border-radius: var(--btn-radius, 6px);
+    border: 1px solid transparent;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
-    transition: all var(--transition-fast);
+    transition:
+      background var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      box-shadow var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .btn-primary {
-    background: var(--color-primary);
+    background: var(--btn-primary-gradient, var(--color-primary));
     color: var(--color-text-inverse);
+    border-color: color-mix(in srgb, var(--color-primary) 80%, transparent);
+    box-shadow: var(--btn-primary-shadow, none);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-primary-hover);
+    background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
+    box-shadow: var(--btn-shadow-hover, none);
   }
 
   .btn-secondary {
-    background: var(--color-bg-tertiary);
+    background: var(--btn-surface, var(--color-bg-tertiary));
     color: var(--color-text-primary);
+    border-color: var(--btn-border, var(--color-border));
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background: var(--color-bg-hover);
+    background: var(--btn-surface-hover, var(--color-bg-hover));
+    border-color: var(--btn-border-hover, var(--color-border-strong));
   }
 
   .btn-ghost {
     background: transparent;
-    color: var(--color-text-primary);
+    color: var(--color-text-secondary);
+    border-color: transparent;
   }
 
   .btn-ghost:hover:not(:disabled) {
-    background: var(--color-bg-hover);
+    background: var(--btn-surface-hover, var(--color-bg-hover));
+    border-color: var(--btn-border-hover, var(--color-border));
+    color: var(--color-text-primary);
+  }
+
+  .btn-danger {
+    background: var(--color-error);
+    color: #ffffff;
+    border-color: color-mix(in srgb, var(--color-error) 85%, #000000);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-error) 88%, #000000);
+    box-shadow: var(--btn-shadow-hover, none);
+  }
+
+  .btn-danger-outline {
+    background: var(--btn-danger-bg, rgba(234, 67, 53, 0.1));
+    color: var(--color-error);
+    border-color: var(--btn-danger-border, var(--color-error));
+  }
+
+  .btn-danger-outline:hover:not(:disabled) {
+    background: var(--btn-danger-hover-bg, rgba(234, 67, 53, 0.18));
   }
 
   .btn-icon {
     padding: var(--spacing-xs);
-    border-radius: var(--radius-md);
+    border-radius: var(--btn-icon-radius, 6px);
+    border: 1px solid transparent;
+  }
+
+  .btn-icon:hover:not(:disabled) {
+    background: var(--btn-surface-hover, var(--color-bg-hover));
+    border-color: var(--btn-border-hover, var(--color-border));
+    color: var(--color-text-primary);
+  }
+
+  .btn-icon:active:not(:disabled) {
+    background: var(--btn-surface-active, var(--color-bg-tertiary));
+  }
+
+  .btn:active:not(:disabled),
+  .btn-icon:active:not(:disabled) {
+    transform: translateY(0.5px);
   }
 `;
 

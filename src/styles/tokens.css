@@ -157,6 +157,23 @@
   --radius-xl: 12px;
   --radius-full: 9999px;
 
+  /* GitTab Visual Button & Icon Tokens - Light Theme */
+  --icon-stroke-width: 1.75;
+  --btn-radius: 6px;
+  --btn-icon-radius: 6px;
+  --btn-border: var(--color-border);
+  --btn-border-hover: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+  --btn-surface: var(--color-bg-secondary);
+  --btn-surface-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-hover));
+  --btn-surface-active: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-tertiary));
+  --btn-primary-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 88%, #ffffff) 0%, var(--color-primary) 100%);
+  --btn-primary-hover-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-hover) 92%, #ffffff) 0%, var(--color-primary-hover) 100%);
+  --btn-primary-shadow: 0 1px 2px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --btn-shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.08);
+  --btn-danger-bg: color-mix(in srgb, var(--color-error) 10%, transparent);
+  --btn-danger-border: color-mix(in srgb, var(--color-error) 45%, var(--color-border));
+  --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 18%, transparent);
+
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -227,6 +244,18 @@
     --color-diff-ws-highlight: rgba(234, 179, 8, 0.4);
 
     --color-primary-bg: rgba(79, 195, 247, 0.15);
+
+    /* GitTab Visual Button & Icon Tokens - Dark Theme (system) */
+    --btn-border-hover: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+    --btn-surface-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-hover));
+    --btn-surface-active: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-tertiary));
+    --btn-primary-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 86%, #ffffff) 0%, var(--color-primary) 100%);
+    --btn-primary-hover-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-hover) 90%, #ffffff) 0%, var(--color-primary-hover) 100%);
+    --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    --btn-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.32);
+    --btn-danger-bg: color-mix(in srgb, var(--color-error) 10%, transparent);
+    --btn-danger-border: color-mix(in srgb, var(--color-error) 45%, var(--color-border));
+    --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 18%, transparent);
 
     /* Toggle switch - dark mode uses dark knob on light track */
     --toggle-knob-color: #e4e4e4;
@@ -319,6 +348,18 @@
   --color-diff-ws-highlight: rgba(234, 179, 8, 0.4);
 
   --color-primary-bg: rgba(79, 195, 247, 0.15);
+
+  /* GitTab Visual Button & Icon Tokens - Dark Theme (manual) */
+  --btn-border-hover: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+  --btn-surface-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-hover));
+  --btn-surface-active: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-tertiary));
+  --btn-primary-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 86%, #ffffff) 0%, var(--color-primary) 100%);
+  --btn-primary-hover-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-hover) 90%, #ffffff) 0%, var(--color-primary-hover) 100%);
+  --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --btn-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --btn-danger-bg: color-mix(in srgb, var(--color-error) 10%, transparent);
+  --btn-danger-border: color-mix(in srgb, var(--color-error) 45%, var(--color-border));
+  --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 18%, transparent);
 
   /* Toggle switch */
   --toggle-knob-color: #e4e4e4;

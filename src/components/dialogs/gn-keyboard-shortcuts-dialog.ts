@@ -90,8 +90,8 @@ export class GnKeyboardShortcutsDialog extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -99,8 +99,9 @@ export class GnKeyboardShortcutsDialog extends LitElement {
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .close-btn svg {
@@ -558,7 +559,7 @@ export class GnKeyboardShortcutsDialog extends LitElement {
               @click=${(e: Event) => { e.stopPropagation(); this.resetBinding(item.id); }}
               title="Reset to default"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                 <path d="M3 3v5h5"></path>
               </svg>
@@ -620,7 +621,7 @@ export class GnKeyboardShortcutsDialog extends LitElement {
       <div class="dialog">
         <div class="header">
           <div class="header-left">
-            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="4" width="20" height="16" rx="2"></rect>
               <line x1="6" y1="8" x2="6" y2="8"></line>
               <line x1="10" y1="8" x2="10" y2="8"></line>
@@ -640,7 +641,7 @@ export class GnKeyboardShortcutsDialog extends LitElement {
               </button>
             ` : ''}
             <button class="close-btn" @click=${this.close}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>

@@ -6,7 +6,9 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state, query } from 'lit/decorators.js';
 import { sharedStyles } from '../../styles/shared-styles.ts';
-import { repositoryStore, type OpenRepository } from '../../stores/index.ts';
+import { repositoryStore, workspaceStore, type OpenRepository } from '../../stores/index.ts';
+import { DEFAULT_WORKSPACE_COLOR } from '../../services/workspace.service.ts';
+import type { Workspace } from '../../types/git.types.ts';
 import { openRepository } from '../../services/git.service.ts';
 import { openRepositoryDialog } from '../../services/dialog.service.ts';
 import { showToast } from '../../services/notification.service.ts';
@@ -23,6 +25,7 @@ const log = loggers.ui;
 import '../dialogs/gn-clone-dialog.ts';
 import '../dialogs/gn-init-dialog.ts';
 import './gn-search-bar.ts';
+import './gn-workspace-bar.ts';
 // Profile selector moved to context dashboard
 import type { GnCloneDialog } from '../dialogs/gn-clone-dialog.ts';
 import type { GnInitDialog } from '../dialogs/gn-init-dialog.ts';
@@ -35,6 +38,23 @@ import {
   showNoRemoteToast,
 } from '../../utils/remote-availability.ts';
 import { runningRemoteOperation } from '../../services/remote-operations.service.ts';
+import {
+  renderCheckIcon,
+  renderChevronDownIcon,
+  renderChevronLeftIcon,
+  renderChevronRightIcon,
+  renderCloneRepoIcon,
+  renderCloseIcon,
+  renderCommandPaletteIcon,
+  renderFetchIcon,
+  renderInitRepoIcon,
+  renderOpenRepoIcon,
+  renderPullIcon,
+  renderPushIcon,
+  renderSearchCommitsIcon,
+  renderSettingsIcon,
+  renderShortcutsIcon,
+} from '../common/gittab-icons.ts';
 
 /** The three remote operations the toolbar exposes. */
 type RemoteOp = 'fetch' | 'pull' | 'push';
@@ -59,11 +79,36 @@ export class GnToolbar extends LitElement {
     css`
       :host {
         display: flex;
-        align-items: center;
-        height: 48px;
+        flex-direction: column;
         background: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
         -webkit-app-region: drag;
+      }
+
+      .toolbar-row {
+        display: flex;
+        align-items: center;
+        height: 44px;
+        min-width: 0;
+        -webkit-app-region: drag;
+      }
+
+      .toolbar-row.workspace-themed {
+        background: color-mix(in srgb, var(--workspace-accent) 6%, var(--color-bg-secondary));
+      }
+
+      .toolbar-row.workspace-themed .tab {
+        border-bottom: 2px solid color-mix(in srgb, var(--workspace-accent) 28%, transparent);
+      }
+
+      .toolbar-row.workspace-themed .tab:hover {
+        background: color-mix(in srgb, var(--workspace-accent) 12%, var(--color-bg-hover));
+      }
+
+      .toolbar-row.workspace-themed .tab.active {
+        background: color-mix(in srgb, var(--workspace-accent) 16%, var(--color-bg-tertiary));
+        box-shadow: inset 0 -2px 0 var(--workspace-accent);
+        border-bottom-color: transparent;
       }
 
       .toolbar-section {
@@ -85,17 +130,33 @@ export class GnToolbar extends LitElement {
         justify-content: center;
         width: 32px;
         height: 32px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
-        transition: all var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          transform var(--transition-fast);
       }
 
-      .menu-btn:hover {
-        background: var(--color-bg-hover);
+      .menu-btn:hover:not(:disabled) {
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border));
         color: var(--color-text-primary);
+      }
+
+      .menu-btn:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
+      }
+
+      .menu-btn.active {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        border-color: var(--btn-border-hover, var(--color-primary));
+        color: var(--color-primary);
       }
 
       .menu-btn svg {
@@ -134,13 +195,18 @@ export class GnToolbar extends LitElement {
         justify-content: center;
         width: 24px;
         height: 24px;
-        border: none;
-        border-radius: var(--radius-sm);
-        background: var(--color-bg-tertiary);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
+        background: var(--btn-surface, var(--color-bg-tertiary));
         color: var(--color-text-secondary);
         cursor: pointer;
         flex-shrink: 0;
-        transition: all var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          opacity var(--transition-fast),
+          transform var(--transition-fast);
         opacity: 0;
         pointer-events: none;
       }
@@ -151,8 +217,14 @@ export class GnToolbar extends LitElement {
       }
 
       .scroll-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border));
         color: var(--color-text-primary);
+      }
+
+      .scroll-btn:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
       }
 
       .scroll-btn svg {
@@ -448,6 +520,8 @@ export class GnToolbar extends LitElement {
   @state() private openRepositories: OpenRepository[] = [];
   @state() private activeIndex = -1;
   @state() private isLoading = false;
+  @state() private workspaces: Workspace[] = [];
+  @state() private activeWorkspaceId: string | null = null;
 
   @query('gn-clone-dialog') private cloneDialog!: GnCloneDialog;
   @query('gn-init-dialog') private initDialog!: GnInitDialog;
@@ -464,6 +538,7 @@ export class GnToolbar extends LitElement {
   @state() private tabContextMenu: { x: number; y: number; index: number } | null = null;
 
   private unsubscribe?: () => void;
+  private unsubscribeWorkspace?: () => void;
   private _resizeObserver?: ResizeObserver;
 
   connectedCallback(): void {
@@ -474,6 +549,9 @@ export class GnToolbar extends LitElement {
     this.openRepositories = initial.openRepositories;
     this.activeIndex = initial.activeIndex;
     this.isLoading = initial.isLoading;
+    const initialWs = workspaceStore.getState();
+    this.workspaces = initialWs.workspaces;
+    this.activeWorkspaceId = initialWs.activeWorkspaceId;
     // Subscribe to store changes
     this.unsubscribe = repositoryStore.subscribe((state) => {
       this.openRepositories = state.openRepositories;
@@ -488,6 +566,10 @@ export class GnToolbar extends LitElement {
           this.checkSemanticAvailability(activeRepo.repository.path);
         }
       }
+    });
+    this.unsubscribeWorkspace = workspaceStore.subscribe((state) => {
+      this.workspaces = state.workspaces;
+      this.activeWorkspaceId = state.activeWorkspaceId;
     });
 
     // Listen for focus-search event from app-shell
@@ -521,6 +603,7 @@ export class GnToolbar extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.unsubscribe?.();
+    this.unsubscribeWorkspace?.();
     this._resizeObserver?.disconnect();
     this.removeEventListener('open-repository', this.handleMenuOpenRepo);
     this.removeEventListener('clone-repository', this.handleMenuCloneRepo);
@@ -716,6 +799,12 @@ export class GnToolbar extends LitElement {
 
   private get activeRepo(): OpenRepository | undefined {
     return this.openRepositories[this.activeIndex];
+  }
+
+  private get activeWorkspaceColor(): string | null {
+    if (!this.activeWorkspaceId) return null;
+    const ws = this.workspaces.find((w) => w.id === this.activeWorkspaceId);
+    return ws ? ws.color || DEFAULT_WORKSPACE_COLOR : null;
   }
 
   /**
@@ -1016,8 +1105,8 @@ export class GnToolbar extends LitElement {
     }));
   }
 
-  private handleOpenWorkspaceManager(): void {
-    this.dispatchEvent(new CustomEvent('open-workspace-manager', {
+  private handleOpenRepositoryManager(): void {
+    this.dispatchEvent(new CustomEvent('open-repository-manager', {
       bubbles: true,
       composed: true,
     }));
@@ -1112,20 +1201,9 @@ export class GnToolbar extends LitElement {
   private renderRemoteButton(op: RemoteOp) {
     const { disabled, idle, count, label } = this.remoteButtonState(op);
     const icon = {
-      fetch: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-        <path d="M3 3v5h5"></path>
-        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-        <path d="M16 16h5v5"></path>
-      </svg>`,
-      pull: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M12 3v18"></path>
-        <path d="M5 16l7 7 7-7"></path>
-      </svg>`,
-      push: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M12 3v18"></path>
-        <path d="M5 8l7-7 7 7"></path>
-      </svg>`,
+      fetch: renderFetchIcon(),
+      pull: renderPullIcon(),
+      push: renderPushIcon(),
     }[op];
     return html`
       <button
@@ -1172,9 +1250,7 @@ export class GnToolbar extends LitElement {
             >
               <span class="check">
                 ${index === this.activeIndex
-                  ? html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>`
+                  ? renderCheckIcon()
                   : nothing}
               </span>
               <span class="item-texts">
@@ -1270,207 +1346,176 @@ export class GnToolbar extends LitElement {
   }
 
   render() {
+    const wsColor = this.activeWorkspaceColor;
     return html`
       <gn-clone-dialog></gn-clone-dialog>
       <gn-init-dialog></gn-init-dialog>
 
-      <div class="toolbar-section menu-buttons">
-        <button
-          class="menu-btn"
-          title="Open Repository"
-          aria-label="Open Repository"
-          @click=${this.handleOpenRepo}
-          ?disabled=${this.isLoading}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-        </button>
-        <button
-          class="menu-btn"
-          title="Clone Repository"
-          aria-label="Clone Repository"
-          @click=${this.handleCloneRepo}
-          ?disabled=${this.isLoading}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            <polyline points="10 9 13 12 10 15"></polyline>
-          </svg>
-        </button>
-        <button
-          class="menu-btn"
-          title="Init Repository"
-          aria-label="Init Repository"
-          @click=${this.handleInitRepo}
-          ?disabled=${this.isLoading}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
-        <button
-          class="menu-btn"
-          title="Workspaces"
-          aria-label="Workspaces"
-          @click=${this.handleOpenWorkspaceManager}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-          </svg>
-        </button>
-      </div>
+      <gn-workspace-bar></gn-workspace-bar>
 
-      <div class="tabs-container toolbar-section">
-        <button
-          class="scroll-btn ${this.canScrollLeft ? 'visible' : ''}"
-          @click=${this.handleScrollLeft}
-          title="Scroll left"
-          aria-label="Scroll tabs left"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-        </button>
-        <div class="tabs" role="tablist" @scroll=${this.handleTabsScroll}>
-          ${this.openRepositories.length === 0
-            ? html`<span class="no-repos">No repositories open</span>`
-            : this.openRepositories.map(
-                (repo, index) => html`
-                  <button
-                    class="tab ${index === this.activeIndex ? 'active' : ''}"
-                    role="tab"
-                    aria-selected=${index === this.activeIndex}
-                    aria-label="${repo.repository.name}"
-                    title="${repo.repository.path}"
-                    @click=${() => this.handleTabClick(index)}
-                    @auxclick=${(e: MouseEvent) => this.handleTabAuxClick(e, repo.repository.path)}
-                    @contextmenu=${(e: MouseEvent) => this.handleTabContextMenu(e, index)}
-                  >
-                    ${this.renderProviderIcon(repo)}
-                    <span class="tab-name">${repo.repository.name}</span>
-                    ${this.getTabHint(repo)
-                      ? html`<span class="tab-hint">${this.getTabHint(repo)}</span>`
-                      : nothing}
-                    ${this.renderTabBadges(repo)}
-                    <span
-                      class="tab-close"
-                      role="button"
-                      tabindex="0"
-                      aria-label="Close ${repo.repository.name} tab"
-                      @click=${(e: Event) => this.handleTabClose(e, repo.repository.path)}
-                      @keydown=${(e: KeyboardEvent) => this.handleTabCloseKeydown(e, repo.repository.path)}
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
-                    </span>
-                  </button>
-                `
-              )}
-        </div>
-        <button
-          class="scroll-btn ${this.canScrollRight ? 'visible' : ''}"
-          @click=${this.handleScrollRight}
-          title="Scroll right"
-          aria-label="Scroll tabs right"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </button>
-        ${this.openRepositories.length > 0
-          ? html`
-              <button
-                class="menu-btn tab-list-btn"
-                title="All open repositories"
-                aria-label="List all open repositories"
-                aria-expanded=${this.tabListAnchor !== null}
-                @click=${this.handleToggleTabList}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </button>
-            `
-          : nothing}
-      </div>
-
-      ${this.renderRemoteActions()}
-
-      ${this.renderTabListMenu()} ${this.renderTabContextMenu()}
-
-      <div class="toolbar-section">
-        ${this.activeRepo ? html`
+      <div
+        class="toolbar-row ${wsColor ? 'workspace-themed' : ''}"
+        style=${wsColor ? `--workspace-accent: ${wsColor};` : ''}
+      >
+        <div class="toolbar-section menu-buttons">
           <button
-            class="menu-btn ${this.showSearch ? 'active' : ''}"
-            title="Search commits (Ctrl+F)"
-            aria-label="Search commits"
-            @click=${this.handleToggleSearch}
+            class="menu-btn"
+            title="Open Repository"
+            aria-label="Open Repository"
+            @click=${this.handleOpenRepo}
+            ?disabled=${this.isLoading}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="M21 21l-4.35-4.35"></path>
+            ${renderOpenRepoIcon()}
+          </button>
+          <button
+            class="menu-btn"
+            title="Clone Repository"
+            aria-label="Clone Repository"
+            @click=${this.handleCloneRepo}
+            ?disabled=${this.isLoading}
+          >
+            ${renderCloneRepoIcon()}
+          </button>
+          <button
+            class="menu-btn"
+            title="Init Repository"
+            aria-label="Init Repository"
+            @click=${this.handleInitRepo}
+            ?disabled=${this.isLoading}
+          >
+            ${renderInitRepoIcon()}
+          </button>
+          <button
+            class="menu-btn repository-manager-btn"
+            title="Repository Manager (Ctrl+T)"
+            aria-label="Repository Manager"
+            @click=${this.handleOpenRepositoryManager}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
             </svg>
           </button>
-        ` : ''}
-        <button
-          class="menu-btn"
-          title="Command Palette (Cmd+P)"
-          aria-label="Command Palette"
-          @click=${this.handleOpenCommandPalette}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="9" y1="9" x2="15" y2="9"></line>
-            <line x1="9" y1="15" x2="15" y2="15"></line>
-            <line x1="9" y1="12" x2="13" y2="12"></line>
-          </svg>
-        </button>
-        <button
-          class="menu-btn"
-          title="Keyboard Shortcuts (?)"
-          aria-label="Keyboard Shortcuts"
-          @click=${this.handleOpenShortcuts}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
-            <path d="M6 8h.01"></path>
-            <path d="M10 8h.01"></path>
-            <path d="M14 8h.01"></path>
-            <path d="M18 8h.01"></path>
-            <path d="M8 12h.01"></path>
-            <path d="M12 12h.01"></path>
-            <path d="M16 12h.01"></path>
-            <path d="M7 16h10"></path>
-          </svg>
-        </button>
-        <button
-          class="menu-btn"
-          title="Settings"
-          aria-label="Settings"
-          @click=${this.handleOpenSettings}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-      </div>
+        </div>
 
-      ${this.showSearch && this.activeRepo ? html`
-        <gn-search-bar
-          ?semanticAvailable=${this.semanticAvailable}
-          @search-change=${this.handleSearchChange}
-          @close=${this.handleSearchClose}
-        ></gn-search-bar>
-      ` : ''}
+        <div class="tabs-container toolbar-section">
+          <button
+            class="scroll-btn ${this.canScrollLeft ? 'visible' : ''}"
+            @click=${this.handleScrollLeft}
+            title="Scroll left"
+            aria-label="Scroll tabs left"
+          >
+            ${renderChevronLeftIcon()}
+          </button>
+          <div class="tabs" role="tablist" @scroll=${this.handleTabsScroll}>
+            ${this.openRepositories.length === 0
+              ? html`<span class="no-repos">No repositories open</span>`
+              : this.openRepositories.map(
+                  (repo, index) => html`
+                    <button
+                      class="tab ${index === this.activeIndex ? 'active' : ''}"
+                      role="tab"
+                      aria-selected=${index === this.activeIndex}
+                      aria-label="${repo.repository.name}"
+                      title="${repo.repository.path}"
+                      @click=${() => this.handleTabClick(index)}
+                      @auxclick=${(e: MouseEvent) => this.handleTabAuxClick(e, repo.repository.path)}
+                      @contextmenu=${(e: MouseEvent) => this.handleTabContextMenu(e, index)}
+                    >
+                      ${this.renderProviderIcon(repo)}
+                      <span class="tab-name">${repo.repository.name}</span>
+                      ${this.getTabHint(repo)
+                        ? html`<span class="tab-hint">${this.getTabHint(repo)}</span>`
+                        : nothing}
+                      ${this.renderTabBadges(repo)}
+                      <span
+                        class="tab-close"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Close ${repo.repository.name} tab"
+                        @click=${(e: Event) => this.handleTabClose(e, repo.repository.path)}
+                        @keydown=${(e: KeyboardEvent) => this.handleTabCloseKeydown(e, repo.repository.path)}
+                      >
+                        ${renderCloseIcon()}
+                      </span>
+                    </button>
+                  `
+                )}
+          </div>
+          <button
+            class="scroll-btn ${this.canScrollRight ? 'visible' : ''}"
+            @click=${this.handleScrollRight}
+            title="Scroll right"
+            aria-label="Scroll tabs right"
+          >
+            ${renderChevronRightIcon()}
+          </button>
+          ${this.openRepositories.length > 0
+            ? html`
+                <button
+                  class="menu-btn tab-list-btn"
+                  title="All open repositories"
+                  aria-label="List all open repositories"
+                  aria-expanded=${this.tabListAnchor !== null}
+                  @click=${this.handleToggleTabList}
+                >
+                  ${renderChevronDownIcon()}
+                </button>
+              `
+            : nothing}
+        </div>
+
+        ${this.renderRemoteActions()}
+
+        ${this.renderTabListMenu()} ${this.renderTabContextMenu()}
+
+        <div class="toolbar-section">
+          ${this.activeRepo ? html`
+            <button
+              class="menu-btn ${this.showSearch ? 'active' : ''}"
+              title="Search commits (Ctrl+F)"
+              aria-label="Search commits"
+              @click=${this.handleToggleSearch}
+            >
+              ${renderSearchCommitsIcon()}
+            </button>
+          ` : ''}
+          <button
+            class="menu-btn"
+            title="Command Palette (Cmd+P)"
+            aria-label="Command Palette"
+            @click=${this.handleOpenCommandPalette}
+          >
+            ${renderCommandPaletteIcon()}
+          </button>
+          <button
+            class="menu-btn"
+            title="Keyboard Shortcuts (?)"
+            aria-label="Keyboard Shortcuts"
+            @click=${this.handleOpenShortcuts}
+          >
+            ${renderShortcutsIcon()}
+          </button>
+          <button
+            class="menu-btn"
+            title="Settings"
+            aria-label="Settings"
+            @click=${this.handleOpenSettings}
+          >
+            ${renderSettingsIcon()}
+          </button>
+        </div>
+
+        ${this.showSearch && this.activeRepo ? html`
+          <gn-search-bar
+            ?semanticAvailable=${this.semanticAvailable}
+            @search-change=${this.handleSearchChange}
+            @close=${this.handleSearchClose}
+          ></gn-search-bar>
+        ` : ''}
+      </div>
     `;
   }
 }

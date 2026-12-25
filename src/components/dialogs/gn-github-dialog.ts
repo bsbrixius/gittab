@@ -552,13 +552,14 @@ export class GnGitHubDialog extends GnProviderDialogBase<
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border-color: var(--color-primary);
         color: white;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover:not(:disabled) {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-danger {
@@ -2235,7 +2236,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
     if (!this.connectionStatus?.connected) {
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
           </svg>
           <p>Connect to GitHub to view pull requests</p>
@@ -2263,7 +2264,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
 
       ${!this.isLoading && this.pullRequests.length === 0 ? html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="18" cy="18" r="3"></circle>
             <circle cx="6" cy="6" r="3"></circle>
             <path d="M6 21V9a9 9 0 0 0 9 9"></path>
@@ -2323,7 +2324,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
     if (!this.connectionStatus?.connected) {
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
           </svg>
           <p>Connect to GitHub to view workflow runs</p>
@@ -2338,7 +2339,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
     return html`
       ${this.workflowRuns.length === 0 ? html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
           </svg>
           <p>No workflow runs found</p>
@@ -2386,7 +2387,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
     if (!this.connectionStatus?.connected) {
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
           </svg>
           <p>Connect to GitHub to view issues</p>
@@ -2414,7 +2415,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
 
       ${!this.isLoading && this.issues.length === 0 ? html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -2439,7 +2440,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
                 <span>${this.formatDate(issue.createdAt)}</span>
                 ${issue.comments > 0 ? html`
                   <span class="issue-comments">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                     </svg>
                     ${issue.comments}
@@ -2532,7 +2533,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
     if (!this.connectionStatus?.connected) {
       return html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
           </svg>
           <p>Connect to GitHub to view releases</p>
@@ -2555,7 +2556,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
 
       ${!this.isLoading && this.releases.length === 0 ? html`
         <div class="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
             <line x1="7" y1="7" x2="7.01" y2="7"></line>
           </svg>
@@ -2788,7 +2789,7 @@ export class GnGitHubDialog extends GnProviderDialogBase<
           ${this.renderAttachBreadcrumb()}
           ${this.detectedRepo ? html`
             <div class="repo-info">
-              <svg class="repo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="repo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
               </svg>
               <span class="repo-name">${this.detectedRepo.owner}/${this.detectedRepo.repo}</span>

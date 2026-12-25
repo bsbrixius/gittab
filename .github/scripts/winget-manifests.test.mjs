@@ -44,9 +44,9 @@ const VALUES = {
 };
 
 const MANIFEST_FILES = [
-  "hegsie.Gitnado.installer.yaml",
-  "hegsie.Gitnado.locale.en-US.yaml",
-  "hegsie.Gitnado.yaml",
+  "GitTab.GitTab.installer.yaml",
+  "GitTab.GitTab.locale.en-US.yaml",
+  "GitTab.GitTab.yaml",
 ];
 
 /** A minimal reader for the flat `Key: value` lines the manifests use. */
@@ -56,8 +56,8 @@ function topLevel(yaml, key) {
 }
 
 test("manifestDir follows the winget-pkgs layout for the package identifier", () => {
-  assert.equal(PACKAGE_IDENTIFIER, "hegsie.Gitnado");
-  assert.equal(manifestDir("0.9.0"), "manifests/h/hegsie/Gitnado/0.9.0");
+  assert.equal(PACKAGE_IDENTIFIER, "GitTab.GitTab");
+  assert.equal(manifestDir("0.9.0"), "manifests/g/GitTab/GitTab/0.9.0");
 });
 
 test("normalizeValues trims and upper-cases hashes and product codes", () => {
@@ -81,7 +81,7 @@ test("normalizeValues reports every missing or malformed value at once", () => {
         RELEASE_DATE: "",
         EXE_SHA256: "not-a-hash",
         MSI_SHA256: MSI_SHA,
-        MSI_PRODUCT_CODE: "Gitnado",
+        MSI_PRODUCT_CODE: "GitTab",
       }),
     (error) => {
       assert.match(error.message, /VERSION has unexpected value "v0\.9\.0"/);
@@ -98,10 +98,10 @@ test("renderTemplate substitutes every placeholder and rejects unknown ones", ()
   const values = normalizeValues(VALUES);
   assert.equal(
     renderTemplate(
-      "v{{VERSION}} Gitnado_{{VERSION}}_x64 {{EXE_SHA256}}",
+      "v{{VERSION}} GitTab_{{VERSION}}_x64 {{EXE_SHA256}}",
       values,
     ),
-    `v0.9.0 Gitnado_0.9.0_x64 ${EXE_SHA.toUpperCase()}`,
+    `v0.9.0 GitTab_0.9.0_x64 ${EXE_SHA.toUpperCase()}`,
   );
   assert.throws(
     () => renderTemplate("{{NOPE}}", values),
@@ -138,21 +138,21 @@ test("renderManifests produces the three winget manifests with no placeholders l
       /\{\{|\}\}/,
       `${name} still has a placeholder`,
     );
-    assert.equal(topLevel(content, "PackageIdentifier"), "hegsie.Gitnado");
+    assert.equal(topLevel(content, "PackageIdentifier"), "GitTab.GitTab");
     assert.equal(topLevel(content, "PackageVersion"), "0.9.0");
     assert.equal(topLevel(content, "ManifestVersion"), "1.28.0");
   }
 
-  const installer = manifests["hegsie.Gitnado.installer.yaml"];
+  const installer = manifests["GitTab.GitTab.installer.yaml"];
   assert.equal(topLevel(installer, "ManifestType"), "installer");
   assert.equal(topLevel(installer, "ReleaseDate"), "2026-09-09");
   assert.match(
     installer,
-    /InstallerUrl: https:\/\/github\.com\/hegsie\/gitnado\/releases\/download\/v0\.9\.0\/Gitnado_0\.9\.0_x64-setup\.exe\n\s+InstallerSha256: EA96669AD6BDD13051E06502D0D401E3E9891E6AF9637347CC5D7A19F6CE72C1/,
+    /InstallerUrl: https:\/\/github\.com\/gittab\/gittab\/releases\/download\/v0\.9\.0\/GitTab_0\.9\.0_x64-setup\.exe\n\s+InstallerSha256: EA96669AD6BDD13051E06502D0D401E3E9891E6AF9637347CC5D7A19F6CE72C1/,
   );
   assert.match(
     installer,
-    /InstallerUrl: https:\/\/github\.com\/hegsie\/gitnado\/releases\/download\/v0\.9\.0\/Gitnado_0\.9\.0_x64_en-US\.msi\n\s+InstallerSha256: 4A913B86EE3028DD3E69EC61B8FE8640B296A267FEB46011E7B1809392542AE5/,
+    /InstallerUrl: https:\/\/github\.com\/gittab\/gittab\/releases\/download\/v0\.9\.0\/GitTab_0\.9\.0_x64_en-US\.msi\n\s+InstallerSha256: 4A913B86EE3028DD3E69EC61B8FE8640B296A267FEB46011E7B1809392542AE5/,
   );
   // The MSI ProductCode changes every build; the UpgradeCode is pinned in
   // tauri.conf.json so MSI upgrades replace the previous install.
@@ -163,11 +163,11 @@ test("renderManifests produces the three winget manifests with no placeholders l
   );
   assert.match(
     installer,
-    /UpgradeCode: '\{84C95AFF-09D5-5959-BE4D-927B1CC7FC1B\}'/,
+    /UpgradeCode: '\{C7A3F912-4B8E-4D5A-9C61-2E8F7B3A1D40\}'/,
   );
   // The NSIS installer registers under Uninstall\<productName>, so its
   // ProductCode is the product name.
-  assert.equal(installer.match(/ProductCode: Gitnado$/gm).length, 2);
+  assert.equal(installer.match(/ProductCode: GitTab$/gm).length, 2);
   assert.match(installer, /InstallerType: nullsoft\n\s+Scope: user/);
   assert.match(installer, /InstallerType: wix\n\s+Scope: machine/);
   assert.match(
@@ -186,18 +186,18 @@ test("renderManifests produces the three winget manifests with no placeholders l
   assert.doesNotMatch(installer, /^\s*DisplayVersion:/m);
   assert.equal(installer.match(/AppsAndFeaturesEntries:/g).length, 2);
 
-  const locale = manifests["hegsie.Gitnado.locale.en-US.yaml"];
+  const locale = manifests["GitTab.GitTab.locale.en-US.yaml"];
   assert.equal(topLevel(locale, "ManifestType"), "defaultLocale");
   assert.equal(topLevel(locale, "PackageLocale"), "en-US");
-  assert.equal(topLevel(locale, "Moniker"), "gitnado");
+  assert.equal(topLevel(locale, "Moniker"), "gittab");
   // Required by winget-pkgs policy 1.5.1 (winget-pkgs#460809).
-  assert.equal(topLevel(locale, "PrivacyUrl"), "https://gitnado.dev/privacy/");
+  assert.equal(topLevel(locale, "PrivacyUrl"), "https://github.com/gittab/gittab#privacy");
   assert.equal(
     topLevel(locale, "ReleaseNotesUrl"),
-    "https://github.com/hegsie/gitnado/releases/tag/v0.9.0",
+    "https://github.com/gittab/gittab/releases/tag/v0.9.0",
   );
 
-  const version = manifests["hegsie.Gitnado.yaml"];
+  const version = manifests["GitTab.GitTab.yaml"];
   assert.equal(topLevel(version, "ManifestType"), "version");
   assert.equal(topLevel(version, "DefaultLocale"), "en-US");
 });
@@ -217,22 +217,22 @@ test("renderManifests rejects a directory without templates and bad values", () 
 test("writeManifests places the files at the winget-pkgs path for the version", () => {
   const out = mkdtempSync(join(tmpdir(), "winget-out-"));
   const { dir, files } = writeManifests(VALUES, out);
-  assert.equal(dir, join(out, "manifests", "h", "hegsie", "Gitnado", "0.9.0"));
+  assert.equal(dir, join(out, "manifests", "g", "GitTab", "GitTab", "0.9.0"));
   assert.deepEqual(readdirSync(dir).sort(), MANIFEST_FILES);
   assert.equal(files.length, 3);
   assert.equal(
-    readFileSync(join(dir, "hegsie.Gitnado.yaml"), "utf8"),
-    renderManifests(VALUES)["hegsie.Gitnado.yaml"],
+    readFileSync(join(dir, "GitTab.GitTab.yaml"), "utf8"),
+    renderManifests(VALUES)["GitTab.GitTab.yaml"],
   );
 });
 
 test("sha256Of returns the upper-case hex digest winget expects", () => {
   const dir = mkdtempSync(join(tmpdir(), "winget-sha-"));
   const file = join(dir, "installer.bin");
-  writeFileSync(file, "gitnado");
+  writeFileSync(file, "gittab");
   assert.equal(
     sha256Of(file),
-    "9CED9F4CAF7440E302E4B533F1578E83E41B20F2BC7820C1F680E611B563E3AC",
+    "4C63141092D85A2A3736AB9932EBCC866B8FC4BC3EFE8101B420E994FC227105",
   );
 });
 
@@ -253,7 +253,7 @@ test("parseProductCode reads the code from komac analyze output, ignoring colour
     PRODUCT_CODE,
   );
   assert.throws(
-    () => parseProductCode("ProductCode: Gitnado\n"),
+    () => parseProductCode("ProductCode: GitTab\n"),
     /No ProductCode found/,
   );
   assert.throws(() => parseProductCode(""), /No ProductCode found/);
@@ -332,10 +332,10 @@ test("main hashes the installers, reads the product code and writes the manifest
   const { out, argv } = fixtureRun();
   const logs = [];
   const dir = main(argv, { log: (line) => logs.push(line) });
-  assert.equal(dir, join(out, "manifests", "h", "hegsie", "Gitnado", "0.9.0"));
+  assert.equal(dir, join(out, "manifests", "g", "GitTab", "GitTab", "0.9.0"));
   assert.equal(logs.at(-1), dir);
   const installer = readFileSync(
-    join(dir, "hegsie.Gitnado.installer.yaml"),
+    join(dir, "GitTab.GitTab.installer.yaml"),
     "utf8",
   );
   assert.match(installer, new RegExp(`InstallerSha256: ${sha256Of(argv[3])}`));
@@ -354,11 +354,11 @@ test("the script runs from the command line and prints the manifest directory la
   assert.equal(result.status, 0, result.stderr);
   assert.equal(
     result.stdout.trim().split("\n").at(-1),
-    join(out, "manifests", "h", "hegsie", "Gitnado", "0.9.0"),
+    join(out, "manifests", "g", "GitTab", "GitTab", "0.9.0"),
   );
   assert.deepEqual(
     readdirSync(
-      join(out, "manifests", "h", "hegsie", "Gitnado", "0.9.0"),
+      join(out, "manifests", "g", "GitTab", "GitTab", "0.9.0"),
     ).sort(),
     MANIFEST_FILES,
   );

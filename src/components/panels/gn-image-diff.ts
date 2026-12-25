@@ -1099,7 +1099,7 @@ export class GnImageDiff extends LitElement {
             <span class="zoom-level">${this.zoom}%</span>
             <button class="zoom-btn" @click=${this.zoomIn} title="Zoom in">+</button>
             <button class="zoom-btn" @click=${this.zoomFit} title="Fit to view">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"></rect>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>

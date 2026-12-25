@@ -1167,7 +1167,7 @@ export class GnContextDashboard extends LitElement {
                 @click=${() => this.openIntegrationDialog(provider)}
                 title="Configure ${INTEGRATION_TYPE_NAMES[provider]} integration"
               >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                 </svg>
@@ -1186,7 +1186,7 @@ export class GnContextDashboard extends LitElement {
             @click=${this.handleFetch}
             ?disabled=${this.isRemoteOperationInProgress || !this.hasRemote}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
               <path d="M3 3v5h5"></path>
               <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
@@ -1204,7 +1204,7 @@ export class GnContextDashboard extends LitElement {
               @click=${this.handlePull}
               ?disabled=${this.isRemoteOperationInProgress || this.lock.busy || !this.hasRemote}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3v18"></path>
                 <path d="M5 16l7 7 7-7"></path>
               </svg>
@@ -1224,7 +1224,7 @@ export class GnContextDashboard extends LitElement {
                 || isPushRunning(this.activeRepository?.repository.path)
                 || !this.hasRemote}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3v18"></path>
                 <path d="M5 8l7-7 7 7"></path>
               </svg>

@@ -83,23 +83,25 @@ export class GnCredentialsDialog extends LitElement {
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border-color: var(--color-primary);
         color: white;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover:not(:disabled) {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-secondary {
-        background: var(--color-bg-tertiary);
+        background: var(--btn-surface, var(--color-bg-tertiary));
         border-color: var(--color-border);
         color: var(--color-text-primary);
       }
 
       .btn-secondary:hover:not(:disabled) {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .error-banner {
@@ -249,8 +251,8 @@ export class GnCredentialsDialog extends LitElement {
         width: 28px;
         height: 28px;
         padding: 0;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
@@ -258,8 +260,9 @@ export class GnCredentialsDialog extends LitElement {
       }
 
       .btn-icon:hover:not(:disabled) {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .btn-icon:disabled {
@@ -790,7 +793,7 @@ export class GnCredentialsDialog extends LitElement {
                         : 'Remove helper'}
                       @click=${() => this.handleRemoveHelper(helper)}
                     >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                       </svg>
@@ -917,21 +920,21 @@ export class GnCredentialsDialog extends LitElement {
         <div class="test-result-header ${tone}">
           ${tone === 'success'
             ? html`
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                   <polyline points="22 4 12 14.01 9 11.01"></polyline>
                 </svg>
               `
             : tone === 'info'
               ? html`
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="12" y1="16" x2="12" y2="12"></line>
                     <line x1="12" y1="8" x2="12.01" y2="8"></line>
                   </svg>
                 `
               : html`
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="15" y1="9" x2="9" y2="15"></line>
                     <line x1="9" y1="9" x2="15" y2="15"></line>
@@ -967,7 +970,7 @@ export class GnCredentialsDialog extends LitElement {
           ${this.error
             ? html`
                 <div class="error-banner">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <line x1="15" y1="9" x2="9" y2="15"></line>
                     <line x1="9" y1="9" x2="15" y2="15"></line>

@@ -1,4 +1,4 @@
-//! Application directory paths for Gitnado.
+//! Application directory paths for GitTab.
 //!
 //! Every on-disk location that embeds the app name — the user-level config and
 //! data directories and the per-repository `<gitdir>/<app>` folder — resolves
@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use crate::error::{GitnadoError, Result};
 
 /// Directory name under the platform config/data roots and inside a git dir.
-pub const APP_DIR_NAME: &str = "gitnado";
+pub const APP_DIR_NAME: &str = "gittab";
 
 /// The bundle identifier the app ships with.
-pub const APP_IDENTIFIER: &str = "io.github.hegsie.gitnado";
+pub const APP_IDENTIFIER: &str = "com.gittab.desktop";
 
 /// `base/gitnado`. Does not create the directory.
 pub fn app_subdir(base: &Path) -> PathBuf {
@@ -66,26 +66,26 @@ mod tests {
     }
 
     #[test]
-    fn app_subdir_returns_gitnado_path_without_creating_it() {
+    fn app_subdir_returns_gittab_path_without_creating_it() {
         let base = TempDir::new().unwrap();
         let dir = app_subdir(base.path());
-        assert_eq!(dir, base.path().join("gitnado"));
+        assert_eq!(dir, base.path().join("gittab"));
         assert!(!dir.exists(), "resolving a path must not create it");
     }
 
     #[test]
-    fn repo_dir_returns_gitnado_folder_inside_git_dir() {
+    fn repo_dir_returns_gittab_folder_inside_git_dir() {
         let repo = crate::test_utils::TestRepo::new();
         let git_dir = repo.repo().path().to_path_buf();
         let dir = repo_dir(&git_dir);
-        assert_eq!(dir, git_dir.join("gitnado"));
+        assert_eq!(dir, git_dir.join("gittab"));
     }
 
     #[test]
     fn ensure_app_subdir_creates_directory() {
         let fresh = TempDir::new().unwrap();
         let dir = ensure_app_subdir(fresh.path(), "app").unwrap();
-        assert_eq!(dir, fresh.path().join("gitnado"));
+        assert_eq!(dir, fresh.path().join("gittab"));
         assert!(dir.is_dir());
     }
 }

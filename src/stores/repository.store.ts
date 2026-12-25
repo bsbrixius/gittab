@@ -2,6 +2,14 @@ import { createStore } from 'zustand/vanilla';
 import { persist } from 'zustand/middleware';
 import type { Repository, Branch, Remote, Tag, Stash, StatusEntry } from '../types/git.types.ts';
 import { commitsStore } from './commits.store.ts';
+import { workspaceStore } from './workspace.store.ts';
+
+export const ALL_WORKSPACE_SCOPE = '__all__';
+
+export interface ClosedTabEntry {
+  path: string;
+  name: string;
+}
 
 export interface RecentRepository {
   path: string;
@@ -59,6 +67,9 @@ export interface RepositoryState {
   // Recent repositories (persisted)
   recentRepositories: RecentRepository[];
 
+  // In-memory per-workspace closed-tab history (NOT persisted)
+  closedTabsByScope: Record<string, ClosedTabEntry[]>;
+
   // Actions - Repository management
   /**
    * Open a repo as a tab. By default it becomes the active tab; pass
@@ -68,8 +79,20 @@ export interface RepositoryState {
    */
   addRepository: (repo: Repository, options?: { activate?: boolean }) => void;
   removeRepository: (path: string) => void;
+  /**
+   * Pop the most recently closed tab for `scopeKey` (LIFO), skipping any path
+   * that is currently open in `openRepositories`. Returns `null` if none remain.
+   */
+  popClosedTab: (scopeKey: string) => ClosedTabEntry | null;
   /** Remove a repo from the persisted list only (e.g. it failed to restore) */
   prunePersistedRepo: (path: string) => void;
+  /**
+   * Replace the open repository tabs with `repos` atomically (e.g. when
+   * switching workspaces). Existing `OpenRepository` entries for paths that
+   * remain open keep their loaded state (branches, remotes, status, etc.);
+   * removed paths are evicted from `commitsStore`.
+   */
+  replaceOpenRepositories: (repos: Repository[], activePath?: string | null) => void;
   setActiveIndex: (index: number) => void;
   setActiveByPath: (path: string) => void;
 
@@ -99,6 +122,7 @@ export interface RepositoryState {
 }
 
 const MAX_RECENT = 10;
+const MAX_CLOSED_TABS_PER_SCOPE = 20;
 
 const initialState = {
   openRepositories: [] as OpenRepository[],
@@ -108,6 +132,7 @@ const initialState = {
   isLoading: false,
   error: null,
   recentRepositories: [] as RecentRepository[],
+  closedTabsByScope: {} as Record<string, ClosedTabEntry[]>,
 };
 
 const createEmptyRepoData = (repo: Repository): OpenRepository => ({
@@ -176,6 +201,16 @@ export const repositoryStore = createStore<RepositoryState>()(
           );
           if (index < 0) return state;
 
+          const closedRepo = state.openRepositories[index].repository;
+          const closedName =
+            closedRepo.name || closedRepo.path.split(/[\\/]/).pop() || closedRepo.path;
+          const scopeKey = workspaceStore.getState().activeWorkspaceId ?? ALL_WORKSPACE_SCOPE;
+          const prevStack = state.closedTabsByScope[scopeKey] ?? [];
+          const dedupedStack = prevStack.filter((entry) => entry.path !== closedRepo.path);
+          const nextStack = [...dedupedStack, { path: closedRepo.path, name: closedName }].slice(
+            -MAX_CLOSED_TABS_PER_SCOPE
+          );
+
           const newRepos = state.openRepositories.filter(
             (r) => r.repository.path !== path
           );
@@ -200,6 +235,10 @@ export const repositoryStore = createStore<RepositoryState>()(
             openRepositories: newRepos,
             persistedOpenRepos: newPersistedRepos,
             activeIndex: newActiveIndex,
+            closedTabsByScope: {
+              ...state.closedTabsByScope,
+              [scopeKey]: nextStack,
+            },
           };
         });
 
@@ -208,10 +247,105 @@ export const repositoryStore = createStore<RepositoryState>()(
         commitsStore.getState().setActiveRepo(nextActive?.repository.path ?? null);
       },
 
+      popClosedTab: (scopeKey) => {
+        let popped: ClosedTabEntry | null = null;
+        set((state) => {
+          const stack = state.closedTabsByScope[scopeKey];
+          if (!stack || stack.length === 0) return state;
+
+          const openPaths = new Set(state.openRepositories.map((r) => r.repository.path));
+          const remaining = [...stack];
+
+          while (remaining.length > 0) {
+            const candidate = remaining.pop()!;
+            if (!openPaths.has(candidate.path)) {
+              popped = candidate;
+              break;
+            }
+          }
+
+          const nextByScope = { ...state.closedTabsByScope };
+          if (remaining.length === 0) {
+            delete nextByScope[scopeKey];
+          } else {
+            nextByScope[scopeKey] = remaining;
+          }
+
+          return { closedTabsByScope: nextByScope };
+        });
+        return popped;
+      },
+
       prunePersistedRepo: (path) => {
         set((state) => ({
           persistedOpenRepos: state.persistedOpenRepos.filter((r) => r.path !== path),
         }));
+      },
+
+      replaceOpenRepositories: (repos, activePath) => {
+        const previousState = get();
+        const previousActivePath =
+          previousState.openRepositories[previousState.activeIndex]?.repository.path ?? null;
+        const existingByPath = new Map(
+          previousState.openRepositories.map((r) => [r.repository.path, r])
+        );
+
+        const seen = new Set<string>();
+        const newRepos: OpenRepository[] = [];
+        const newlyAdded: Array<{ path: string; name: string }> = [];
+
+        for (const repo of repos) {
+          if (seen.has(repo.path)) continue;
+          seen.add(repo.path);
+          const existing = existingByPath.get(repo.path);
+          if (existing) {
+            newRepos.push(existing);
+          } else {
+            newRepos.push(createEmptyRepoData(repo));
+            const name = repo.name || repo.path.split(/[\\/]/).pop() || repo.path;
+            newlyAdded.push({ path: repo.path, name });
+          }
+        }
+
+        const removedPaths = previousState.openRepositories
+          .map((r) => r.repository.path)
+          .filter((path) => !seen.has(path));
+
+        let nextActiveIndex = -1;
+        if (newRepos.length > 0) {
+          const preferredIdx = activePath
+            ? newRepos.findIndex((r) => r.repository.path === activePath)
+            : -1;
+          if (preferredIdx >= 0) {
+            nextActiveIndex = preferredIdx;
+          } else {
+            const preservedIdx = previousActivePath
+              ? newRepos.findIndex((r) => r.repository.path === previousActivePath)
+              : -1;
+            nextActiveIndex = preservedIdx >= 0 ? preservedIdx : 0;
+          }
+        }
+
+        set({
+          openRepositories: newRepos,
+          activeIndex: nextActiveIndex,
+          persistedOpenRepos: newRepos.map((r) => ({
+            path: r.repository.path,
+            name: r.repository.name || r.repository.path.split(/[\\/]/).pop() || r.repository.path,
+          })),
+          error: null,
+        });
+
+        const commits = commitsStore.getState();
+        for (const path of removedPaths) {
+          commits.evictRepo(path);
+        }
+        const nextActive = get().getActiveRepository();
+        commits.setActiveRepo(nextActive?.repository.path ?? null);
+
+        for (const entry of newlyAdded) {
+          get().addRecentRepository(entry.path, entry.name);
+        }
       },
 
       setActiveIndex: (index) => {
@@ -359,7 +493,7 @@ export const repositoryStore = createStore<RepositoryState>()(
       },
     }),
     {
-      name: 'gitnado-repositories',
+      name: 'gittab-repositories',
       partialize: (state) => ({
         recentRepositories: state.recentRepositories,
         persistedOpenRepos: state.persistedOpenRepos,

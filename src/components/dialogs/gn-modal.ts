@@ -8,6 +8,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { sharedStyles } from '../../styles/shared-styles.ts';
 import { pushOverlay, removeOverlay, isTopOverlay } from '../../utils/overlay-stack.ts';
 import { containsDeepActiveElement, deepActiveElement } from '../../utils/focus.ts';
+import { renderArrowLeftIcon, renderCloseIcon } from '../common/gittab-icons.ts';
 
 @customElement('gn-modal')
 export class GnModal extends LitElement {
@@ -83,17 +84,27 @@ export class GnModal extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
         color: var(--color-text-secondary);
         cursor: pointer;
-        transition: all var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          transform var(--transition-fast);
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border));
         color: var(--color-text-primary);
+      }
+
+      .close-btn:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
       }
 
       .close-btn svg {
@@ -267,9 +278,7 @@ export class GnModal extends LitElement {
             ${this.backButton
               ? html`
                   <button class="close-btn" @click=${this.close} aria-label="Back" title="Back">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
+                    ${renderArrowLeftIcon()}
                   </button>
                 `
               : ''}
@@ -278,10 +287,7 @@ export class GnModal extends LitElement {
           ${this.showClose && !this.backButton
             ? html`
                 <button class="close-btn" @click=${this.close} aria-label="Close">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
+                  ${renderCloseIcon()}
                 </button>
               `
             : ''}

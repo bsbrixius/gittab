@@ -93,16 +93,17 @@ export class GnJiraDialog extends LitElement {
         justify-content: center;
         width: 28px;
         height: 28px;
-        border: none;
+        border: 1px solid transparent;
         background: transparent;
         color: var(--color-text-secondary);
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-icon-radius, 6px);
         cursor: pointer;
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       .tabs {
@@ -213,9 +214,10 @@ export class GnJiraDialog extends LitElement {
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border-color: var(--color-primary);
         color: #fff;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-danger {

@@ -43,7 +43,7 @@ export interface KeyboardSettings {
  * registerDefaultShortcuts actually registers, and nothing that reads it can
  * act on the difference.
  */
-const STORAGE_KEY = 'gitnado-keyboard-settings';
+const STORAGE_KEY = 'gittab-keyboard-settings';
 
 class KeyboardService {
   /**
@@ -136,7 +136,17 @@ class KeyboardService {
     const shift = 'shiftKey' in e ? e.shiftKey : e.shift;
     const alt = 'altKey' in e ? e.altKey : e.alt;
     const meta = 'metaKey' in e ? e.metaKey : e.meta;
-    const key = e.key.toLowerCase();
+    let key = e.key.toLowerCase();
+
+    // On macOS, Option+digit produces layout-specific non-ASCII characters
+    // (e.g. Option+1 -> '¡', Option+0 -> 'º'). Normalize physical Digit0-9
+    // codes back to '0'-'9' when Alt is held so Alt+0..9 work cross-platform.
+    if (alt && 'code' in e && typeof e.code === 'string') {
+      const digitMatch = /^Digit([0-9])$/.exec(e.code);
+      if (digitMatch) {
+        key = digitMatch[1];
+      }
+    }
 
     // For a single non-alphanumeric character the shift state is already
     // encoded in the character itself: you cannot type "?" without whatever
@@ -733,6 +743,14 @@ export function registerDefaultShortcuts(actions: {
   nextTab?: () => void;
   previousTab?: () => void;
   selectTab?: (index: number) => void;
+  openRepositoryManager?: () => void;
+  closeTab?: () => void;
+  reopenClosedTab?: () => void;
+  openWorkspaceManager?: () => void;
+  quickSwitchWorkspace?: () => void;
+  previousWorkspace?: () => void;
+  nextWorkspace?: () => void;
+  selectWorkspace?: (index: number) => void;
 }): void {
   // Set vim actions
   keyboardService.setVimActions({
@@ -991,6 +1009,99 @@ export function registerDefaultShortcuts(actions: {
         action: () => selectTab(n - 1),
         description: `Go to repository tab ${n}`,
         category: 'View',
+      });
+    }
+  }
+
+  if (actions.closeTab) {
+    keyboardService.register('close-tab', {
+      key: 'w',
+      ctrl: true,
+      action: actions.closeTab,
+      description: 'Close repository tab',
+      category: 'View',
+    });
+  }
+
+  if (actions.reopenClosedTab) {
+    keyboardService.register('reopen-closed-tab', {
+      key: 't',
+      ctrl: true,
+      shift: true,
+      action: actions.reopenClosedTab,
+      description: 'Reopen closed repository tab',
+      category: 'View',
+    });
+  }
+
+  // Repository manager & workspace navigation
+  if (actions.openRepositoryManager) {
+    keyboardService.register('open-repository-manager', {
+      key: 't',
+      ctrl: true,
+      action: actions.openRepositoryManager,
+      description: 'Open repository manager',
+      category: 'Navigation',
+    });
+  }
+
+  if (actions.openWorkspaceManager) {
+    keyboardService.register('open-workspace-manager', {
+      key: 'w',
+      ctrl: true,
+      shift: true,
+      action: actions.openWorkspaceManager,
+      description: 'Open workspace manager',
+      category: 'Navigation',
+    });
+  }
+
+  if (actions.quickSwitchWorkspace) {
+    keyboardService.register('quick-switch-workspace', {
+      key: 'k',
+      ctrl: true,
+      action: actions.quickSwitchWorkspace,
+      description: 'Quick switch workspace',
+      category: 'Navigation',
+    });
+  }
+
+  if (actions.previousWorkspace) {
+    keyboardService.register('prev-workspace', {
+      key: 'ArrowLeft',
+      alt: true,
+      action: actions.previousWorkspace,
+      description: 'Previous workspace',
+      category: 'Navigation',
+    });
+  }
+
+  if (actions.nextWorkspace) {
+    keyboardService.register('next-workspace', {
+      key: 'ArrowRight',
+      alt: true,
+      action: actions.nextWorkspace,
+      description: 'Next workspace',
+      category: 'Navigation',
+    });
+  }
+
+  if (actions.selectWorkspace) {
+    const selectWorkspace = actions.selectWorkspace;
+    keyboardService.register('select-workspace-0', {
+      key: '0',
+      alt: true,
+      action: () => selectWorkspace(0),
+      description: 'Switch to All repositories',
+      category: 'Navigation',
+    });
+    for (let n = 1; n <= 9; n++) {
+      keyboardService.register(`select-workspace-${n}`, {
+        key: String(n),
+        alt: true,
+        action: () => selectWorkspace(n),
+        description: `Switch to workspace ${n}`,
+        category: 'Navigation',
       });
     }
   }

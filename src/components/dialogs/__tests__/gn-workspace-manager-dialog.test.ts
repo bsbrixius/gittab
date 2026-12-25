@@ -1306,6 +1306,43 @@ describe('gn-workspace-manager-dialog', () => {
       expect(toasts[toasts.length - 1].type).to.equal('error');
       expect(repositoryStore.getState().openRepositories.length).to.equal(0);
     });
+
+    it('creates and selects a new workspace when opened with createOnOpen', async () => {
+      const wsList = [makeWorkspace({ id: 'ws-1', name: 'Alpha' })];
+      clearHistory();
+      mockInvoke = async (command: string, args?: unknown) => {
+        if (command === 'get_workspaces') return [...wsList];
+        if (command === 'save_workspace') {
+          const saved = {
+            ...(args as { workspace: Workspace }).workspace,
+            id: 'ws-new-1',
+          };
+          wsList.push(saved);
+          return saved;
+        }
+        return [];
+      };
+      const el = await fixture<GnWorkspaceManagerDialog>(
+        html`<gn-workspace-manager-dialog ?open=${true} .createOnOpen=${true}></gn-workspace-manager-dialog>`,
+      );
+      await tick(el, 80);
+
+      const saveCalls = findCommands('save_workspace');
+      expect(saveCalls.length).to.equal(1);
+      expect((el as any).selectedWorkspaceId).to.equal('ws-new-1');
+      expect((el as any).selectedWorkspace?.name).to.equal('New Workspace');
+    });
+
+    it('selects initialWorkspaceId when opened instead of defaulting to the first workspace', async () => {
+      setupDefaultMocks();
+      clearHistory();
+      const el = await fixture<GnWorkspaceManagerDialog>(
+        html`<gn-workspace-manager-dialog ?open=${true} .initialWorkspaceId=${'ws-2'}></gn-workspace-manager-dialog>`,
+      );
+      await tick(el, 80);
+
+      expect((el as any).selectedWorkspaceId).to.equal('ws-2');
+    });
     /* eslint-enable @typescript-eslint/no-explicit-any */
   });
 });

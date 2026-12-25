@@ -32,17 +32,17 @@ use crate::error::{GitnadoError, Result};
 
 /// Name of the managed script; also the marker identifying our hook entries.
 const SCRIPT_NAME: &str = "agent-checkpoint.sh";
-const SCRIPT_DIR: &str = "gitnado";
+const SCRIPT_DIR: &str = "gittab";
 const SETTINGS_REL: &str = ".claude/settings.local.json";
 /// Notes ref holding agent attribution. `git notes` only writes under
-/// refs/notes/, so it lives in refs/notes/gitnado/, which
+/// refs/notes/, so it lives in refs/notes/gittab/, which
 /// `utils::internal_refs` hides from the graph and the notes-ref picker.
-pub const AGENT_NOTES_REF: &str = "refs/notes/gitnado/agents";
+pub const AGENT_NOTES_REF: &str = "refs/notes/gittab/agents";
 const HOOK_EVENTS: [(&str, &str); 2] = [("UserPromptSubmit", "before"), ("Stop", "after")];
 
 const SCRIPT: &str = r#"#!/bin/sh
-# Managed by Gitnado: takes a working-tree checkpoint around each agent turn
-# and attributes the agent's commits to its session. Remove it from Gitnado
+# Managed by GitTab: takes a working-tree checkpoint around each agent turn
+# and attributes the agent's commits to its session. Remove it from GitTab
 # (Checkpoints > Claude Code hooks) rather than editing it.
 #
 # Never blocks the agent: every path exits 0 and nothing is printed.
@@ -56,19 +56,19 @@ gitdir=$(git rev-parse --absolute-git-dir 2>/dev/null) || exit 0
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 
 if ! git var GIT_COMMITTER_IDENT >/dev/null 2>&1; then
-  GIT_AUTHOR_NAME=Gitnado GIT_AUTHOR_EMAIL=gitnado@localhost
-  GIT_COMMITTER_NAME=Gitnado GIT_COMMITTER_EMAIL=gitnado@localhost
+  GIT_AUTHOR_NAME=GitTab GIT_AUTHOR_EMAIL=gittab@localhost
+  GIT_COMMITTER_NAME=GitTab GIT_COMMITTER_EMAIL=gittab@localhost
   export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 fi
 
 head=$(git rev-parse -q --verify HEAD 2>/dev/null)
 branch=$(git symbolic-ref -q --short HEAD 2>/dev/null)
-statedir="$gitdir/gitnado"
+statedir="$gitdir/gittab"
 state="$statedir/turn-$sid"
 
 # Snapshot the working tree through a throwaway index: the real index is
 # never touched.
-tmp="$gitdir/gitnado-checkpoint-index.$$"
+tmp="$gitdir/gittab-checkpoint-index.$$"
 trap 'rm -f "$tmp"' EXIT
 if [ -f "$gitdir/index" ]; then cp "$gitdir/index" "$tmp" 2>/dev/null || exit 0; fi
 # What is staged, read from the copy before `add -A` (write-tree on the real
@@ -85,7 +85,7 @@ if GIT_INDEX_FILE="$tmp" git add -A >/dev/null 2>&1; then
 fi
 
 if [ -n "$tree" ]; then
-  last=$(git for-each-ref --sort=-refname --count=1 --format='%(objectname)' refs/gitnado/checkpoints/ 2>/dev/null)
+  last=$(git for-each-ref --sort=-refname --count=1 --format='%(objectname)' refs/gittab/checkpoints/ 2>/dev/null)
   last_tree=""
   last_index_tree=""
   if [ -n "$last" ]; then
@@ -105,9 +105,9 @@ if [ -n "$tree" ]; then
     index_commit=""
     if [ -n "$index_tree" ]; then
       if [ -n "$head" ]; then
-        index_commit=$(printf 'gitnado checkpoint index\n' | git commit-tree "$index_tree" -p "$head" 2>/dev/null)
+        index_commit=$(printf 'gittab checkpoint index\n' | git commit-tree "$index_tree" -p "$head" 2>/dev/null)
       else
-        index_commit=$(printf 'gitnado checkpoint index\n' | git commit-tree "$index_tree" 2>/dev/null)
+        index_commit=$(printf 'gittab checkpoint index\n' | git commit-tree "$index_tree" 2>/dev/null)
       fi
     fi
     [ -n "$index_commit" ] && msg=$(printf '%s\nIndex: %s' "$msg" "$index_commit")
@@ -122,7 +122,7 @@ if [ -n "$tree" ]; then
       esac
       stamp="${stamp}000"
       last_ref=$(git for-each-ref --sort=-refname --count=1 \
-        --format='%(refname:strip=3)' refs/gitnado/checkpoints/ 2>/dev/null)
+        --format='%(refname:strip=3)' refs/gittab/checkpoints/ 2>/dev/null)
       last_stamp=${last_ref%%-*}
       case "$last_stamp" in
         ''|*[!0-9]*) last_stamp=0 ;;
@@ -130,7 +130,7 @@ if [ -n "$tree" ]; then
       if [ "$last_stamp" -ge "$stamp" ]; then
         stamp=$((last_stamp + 1))
       fi
-      git update-ref "refs/gitnado/checkpoints/$stamp-$$" "$commit" >/dev/null 2>&1
+      git update-ref "refs/gittab/checkpoints/$stamp-$$" "$commit" >/dev/null 2>&1
     fi
   fi
 fi
@@ -143,7 +143,7 @@ elif [ -f "$state" ]; then
   if [ -n "$head" ] && [ "$head" != "$base" ]; then
     if [ -n "$base" ]; then range="$base..$head"; else range="$head"; fi
     git rev-list --max-count=200 "$range" 2>/dev/null | while read -r c; do
-      git notes --ref=refs/notes/gitnado/agents add -f -m "Agent: Claude Code" -m "Session: $sid" "$c" >/dev/null 2>&1
+      git notes --ref=refs/notes/gittab/agents add -f -m "Agent: Claude Code" -m "Session: $sid" "$c" >/dev/null 2>&1
     done
   fi
 fi
@@ -248,7 +248,7 @@ pub fn upgrade_managed_script(repo: &Repository) -> Result<bool> {
 /// Best-effort [`upgrade_managed_script`] for callers that must not fail.
 pub fn upgrade_managed_script_quietly(repo: &Repository) {
     if let Err(e) = upgrade_managed_script(repo) {
-        tracing::warn!("Could not update the Gitnado agent hook script: {}", e);
+        tracing::warn!("Could not update the GitTab agent hook script: {}", e);
     }
 }
 
@@ -350,7 +350,7 @@ fn ensure_settings_ignored(repo: &Repository) -> Result<()> {
     if !text.is_empty() && !text.ends_with('\n') {
         text.push('\n');
     }
-    text.push_str("# Added by Gitnado: personal Claude Code settings (agent hooks)\n");
+    text.push_str("# Added by GitTab: personal Claude Code settings (agent hooks)\n");
     text.push_str("/.claude/settings.local.json\n");
     std::fs::write(&exclude, text)?;
     Ok(())

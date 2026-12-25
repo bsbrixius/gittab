@@ -22,7 +22,7 @@ use tauri::command;
 
 use crate::error::{GitnadoError, Result};
 
-pub const CHECKPOINT_REF_PREFIX: &str = "refs/gitnado/checkpoints/";
+pub const CHECKPOINT_REF_PREFIX: &str = "refs/gittab/checkpoints/";
 const MAX_LABEL_LEN: usize = 200;
 /// Trailer naming the commit that holds the index (staged state) snapshot.
 const INDEX_TRAILER: &str = "Index";
@@ -87,7 +87,7 @@ fn ref_name(id: &str) -> String {
 fn signature(repo: &Repository) -> Result<Signature<'static>> {
     Ok(repo
         .signature()
-        .or_else(|_| Signature::now("Gitnado", "gitnado@localhost"))?
+        .or_else(|_| Signature::now("GitTab", "gittab@localhost"))?
         .to_owned())
 }
 
@@ -146,7 +146,7 @@ fn snapshot_index(repo: &Repository, head: Option<&git2::Commit<'_>>) -> Result<
         None,
         &sig,
         &sig,
-        "gitnado checkpoint index",
+        "gittab checkpoint index",
         &tree,
         &parents,
     )?))
@@ -279,7 +279,7 @@ pub fn create_checkpoint_in(
     let oid = repo.commit(None, &sig, &sig, &message, &tree, &parents)?;
 
     let id = new_id(repo);
-    repo.reference(&ref_name(&id), oid, false, "gitnado: checkpoint")?;
+    repo.reference(&ref_name(&id), oid, false, "gittab: checkpoint")?;
     let commit = repo.find_commit(oid)?;
     checkpoint_from_commit(repo, &id, &commit)
 }
@@ -493,7 +493,7 @@ mod tests {
             .unwrap();
         let json = serde_json::to_string(&refs).unwrap();
         assert!(
-            !json.contains("refs/gitnado"),
+            !json.contains("refs/gittab"),
             "checkpoint leaked into refs: {json}"
         );
     }

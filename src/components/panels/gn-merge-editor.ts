@@ -133,13 +133,14 @@ export class GnMergeEditor extends CodeRenderMixin(LitElement) {
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         color: var(--color-text-inverse);
         border-color: var(--color-primary);
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover:not(:disabled) {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-ours {

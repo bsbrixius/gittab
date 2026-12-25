@@ -736,11 +736,11 @@ export class GnGraphCanvas extends LitElement {
   @state() private showColumnsMenu = false;
   @state() private showAuthorColumn = false;
   @state() private showDateColumn = false;
-  private readonly OPTIONAL_COLUMNS_KEY = 'gitnado-graph-optional-columns';
+  private readonly OPTIONAL_COLUMNS_KEY = 'gittab-graph-optional-columns';
 
   // Minimap
   @state() private showMinimap = true;
-  private readonly MINIMAP_KEY = 'gitnado-graph-minimap';
+  private readonly MINIMAP_KEY = 'gittab-graph-minimap';
   private readonly MINIMAP_WIDTH = 56;
   /** Offscreen layer with one dot per commit, rebuilt on layout changes */
   private minimapDots: HTMLCanvasElement | null = null;
@@ -784,8 +784,8 @@ export class GnGraphCanvas extends LitElement {
    * there when the lane count, zoom or column width changes.
    */
   private lastMaxScrollX = 0;
-  private readonly COLUMN_STORAGE_KEY = 'gitnado-graph-columns';
-  private readonly BRANCH_VISIBILITY_KEY = 'gitnado-hidden-branches';
+  private readonly COLUMN_STORAGE_KEY = 'gittab-graph-columns';
+  private readonly BRANCH_VISIBILITY_KEY = 'gittab-hidden-branches';
 
   @query('.canvas-container') private containerEl!: HTMLDivElement;
   @query('canvas[role="img"]') private canvasEl!: HTMLCanvasElement;
@@ -844,7 +844,7 @@ export class GnGraphCanvas extends LitElement {
   private static readonly BASE_NODE_RADIUS = 6;
   private static readonly MIN_ZOOM = 0.6;
   private static readonly MAX_ZOOM = 2;
-  private readonly ZOOM_STORAGE_KEY = 'gitnado-graph-zoom';
+  private readonly ZOOM_STORAGE_KEY = 'gittab-graph-zoom';
   /** Density factor applied to row height / lane width / node radius */
   private zoomLevel = 1;
   // Wheel-zoom ticks accumulate here and apply once per animation frame
@@ -4120,7 +4120,7 @@ export class GnGraphCanvas extends LitElement {
               title="Jump to HEAD"
               @click=${this.handleJumpToHeadClick}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <circle cx="12" cy="12" r="9"></circle>
                 <line x1="12" y1="1" x2="12" y2="5"></line>
@@ -4135,7 +4135,7 @@ export class GnGraphCanvas extends LitElement {
               title="Toggle minimap"
               @click=${() => this.toggleMinimap()}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"></rect>
                 <line x1="16" y1="3" x2="16" y2="21"></line>
                 <line x1="19" y1="7" x2="19" y2="9"></line>
@@ -4153,7 +4153,7 @@ export class GnGraphCanvas extends LitElement {
                 this.showExportMenu = false;
               }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"></rect>
                 <line x1="9" y1="3" x2="9" y2="21"></line>
                 <line x1="15" y1="3" x2="15" y2="21"></line>
@@ -4165,7 +4165,7 @@ export class GnGraphCanvas extends LitElement {
               title="Toggle branch visibility"
               @click=${() => { this.showBranchPanel = !this.showBranchPanel; this.showExportMenu = false; this.showColumnsMenu = false; }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="6" y1="3" x2="6" y2="15"></line>
                 <circle cx="18" cy="6" r="3"></circle>
                 <circle cx="6" cy="18" r="3"></circle>
@@ -4183,7 +4183,7 @@ export class GnGraphCanvas extends LitElement {
                 this.showColumnsMenu = false;
               }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <line x1="12" y1="15" x2="12" y2="3"></line>

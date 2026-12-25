@@ -82,16 +82,17 @@ export class GnBisectDialog extends GnRepoScopedDialogBase {
 
       .close-btn {
         background: none;
-        border: none;
+        border: 1px solid transparent;
         padding: var(--spacing-xs);
         cursor: pointer;
         color: var(--color-text-secondary);
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-icon-radius, 6px);
       }
 
       .close-btn:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border));
       }
 
       /* Setup step */
@@ -364,23 +365,25 @@ export class GnBisectDialog extends GnRepoScopedDialogBase {
       }
 
       .btn-secondary {
-        background: var(--color-bg-tertiary);
-        border: 1px solid var(--color-border);
+        background: var(--btn-surface, var(--color-bg-tertiary));
+        border: 1px solid var(--btn-border, var(--color-border));
         color: var(--color-text-primary);
       }
 
       .btn-secondary:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         border: 1px solid var(--color-primary);
         color: white;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-primary:disabled {
@@ -941,7 +944,7 @@ export class GnBisectDialog extends GnRepoScopedDialogBase {
         ? html`
             <div class="culprit-card">
               <div class="culprit-header">
-                <svg class="culprit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="culprit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="12" y1="8" x2="12" y2="12"></line>
                   <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -989,14 +992,14 @@ export class GnBisectDialog extends GnRepoScopedDialogBase {
         <div class="dialog" @click=${(e: Event) => e.stopPropagation()}>
           <div class="dialog-header">
             <span class="dialog-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M12 2v4m0 12v4M2 12h4m12 0h4"></path>
               </svg>
               Git Bisect
             </span>
             <button class="close-btn" @click=${this.handleClose}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>

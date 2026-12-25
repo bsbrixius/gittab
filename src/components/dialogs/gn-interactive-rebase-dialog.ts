@@ -432,13 +432,14 @@ export class GnInteractiveRebaseDialog extends LitElement {
       }
 
       .btn-primary {
-        background: var(--color-primary);
+        background: var(--btn-primary-gradient, var(--color-primary));
         color: var(--color-text-inverse);
         border: none;
+        box-shadow: var(--btn-primary-shadow, none);
       }
 
       .btn-primary:hover:not(:disabled) {
-        background: var(--color-primary-hover);
+        background: var(--btn-primary-hover-gradient, var(--color-primary-hover));
       }
 
       .btn-primary:disabled {
@@ -449,12 +450,13 @@ export class GnInteractiveRebaseDialog extends LitElement {
       .btn-secondary {
         background: transparent;
         color: var(--color-text-secondary);
-        border: 1px solid var(--color-border);
+        border: 1px solid var(--btn-border, var(--color-border));
       }
 
       .btn-secondary:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
         color: var(--color-text-primary);
+        border-color: var(--btn-border-hover, var(--color-border-strong));
       }
 
       .stats-row {
@@ -1061,7 +1063,7 @@ export class GnInteractiveRebaseDialog extends LitElement {
         @dragend=${this.handleDragEnd}
       >
         <div class="drag-handle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="8" y1="6" x2="16" y2="6"></line>
             <line x1="8" y1="12" x2="16" y2="12"></line>
             <line x1="8" y1="18" x2="16" y2="18"></line>

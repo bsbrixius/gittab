@@ -30,3 +30,5 @@ export { GnGitHubDialog } from './gn-github-dialog.ts';
 export { GnProfileManagerDialog } from './gn-profile-manager-dialog.ts';
 export { GnCherryPickDialog } from './gn-cherry-pick-dialog.ts';
 export { GnExportImportDialog } from './gn-export-import-dialog.ts';
+export { GnRepositoryManagerDialog } from './gn-repository-manager-dialog.ts';
+export { GnWorkspaceSwitcher } from './gn-workspace-switcher.ts';

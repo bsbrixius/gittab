@@ -51,4 +51,4 @@ as `tauri icon` made them, and the build does not touch them.
 | `icon.ico`                                     | Windows: taskbar, Explorer, installer; entry 0 (32px) is the window and tray icon |
 | `Square*Logo.png`, `StoreLogo.png`             | Windows Store/MSIX tiles — no current bundle target reads them; kept current so nothing here carries the old art |
 | `site/assets/{favicon-64,icon-256,icon-512}`   | the website                                                         |
-| `src/assets/mascot/gitnado-400.png`            | the in-app welcome screen                                           |
+| `src/assets/mascot/gittab-400.png`             | the in-app welcome screen                                           |

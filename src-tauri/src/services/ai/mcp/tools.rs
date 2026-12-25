@@ -132,7 +132,7 @@ pub fn get_tool_list() -> Vec<McpTool> {
         },
         McpTool {
             name: "get_open_repositories".to_string(),
-            description: "Get list of repositories currently open in Gitnado".to_string(),
+            description: "Get list of repositories currently open in GitTab".to_string(),
             input_schema: serde_json::json!({
                 "type": "object",
                 "properties": {},

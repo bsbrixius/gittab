@@ -1,6 +1,6 @@
 # Package Manager Distribution
 
-Gitnado is delivered through package managers in addition to the direct
+GitTab is delivered through package managers in addition to the direct
 downloads on the [Releases](https://github.com/hegsie/gitnado/releases) page.
 The [`publish-packages.yml`](../.github/workflows/publish-packages.yml)
 workflow runs automatically whenever a release is published (moved out of
@@ -11,8 +11,8 @@ manually from the Actions tab (workflow dispatch) with a release tag such as
 | Channel | Platform | Automation | One-time setup required |
 |---------|----------|------------|-------------------------|
 | winget | Windows | PR against `microsoft/winget-pkgs` via Komac | `WINGET_TOKEN` secret, fork of winget-pkgs |
-| Homebrew | macOS (Apple Silicon) | Push to `hegsie/homebrew-gitnado` tap | Tap repository, `HOMEBREW_TAP_TOKEN` secret |
-| Scoop | Windows | Commit to `packaging/scoop/gitnado.json` on `main` | None |
+| Homebrew | macOS (Apple Silicon) | Push to `gittab/homebrew-gittab` tap | Tap repository, `HOMEBREW_TAP_TOKEN` secret |
+| Scoop | Windows | Commit to `packaging/scoop/gittab.json` on `main` | None |
 | AUR | Arch Linux | Community-maintained (`gitnado-bin`) | — |
 
 Jobs whose secret is missing are skipped, not failed, so the workflow works
@@ -23,7 +23,7 @@ before every channel is set up.
 The `winget` job opens a PR against
 [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) with the
 `.exe` (NSIS) and `.msi` installers for every release, using manifests rendered
-from the templates in this repository. Package identifier: `hegsie.Gitnado`.
+from the templates in this repository. Package identifier: `GitTab.GitTab`.
 
 One-time setup:
 
@@ -37,7 +37,7 @@ One-time setup:
    or update workflow ... without `workflow` scope" (the v1.0.0 release hit
    this).
 3. Nothing else. For each release the job first checks whether
-   `manifests/h/hegsie/Gitnado/<version>` is already in winget-pkgs and skips
+   `manifests/g/GitTab/GitTab/<version>` is already in winget-pkgs and skips
    with a notice if it is, so re-running an already-merged release does not
    open a duplicate PR. Otherwise it renders the three manifests from the templates in [`packaging/winget/`](../packaging/winget/)
    with [`.github/scripts/winget-manifests.mjs`](../.github/scripts/winget-manifests.mjs)
@@ -57,7 +57,7 @@ One-time setup:
    winget-pkgs automatically (winget-releaser's `max-versions-to-keep` did
    that); remove them with `komac remove` if the list grows long.
 
-Users install with `winget install hegsie.Gitnado`.
+Users install with `winget install GitTab.GitTab`.
 
 New-package PRs go through winget-pkgs moderation and typically take a few
 days. The installer manifest declares `Microsoft.VCRedist.2015+.x64` and
@@ -76,7 +76,7 @@ together when winget-pkgs moves to a newer schema.
 If the Komac step ever fails, render the manifests locally with the same
 script and submit them by hand: `node .github/scripts/winget-manifests.mjs
 --version <v> --exe <exe> --msi <msi> --msi-analysis <komac analyze output>
---release-date <YYYY-MM-DD> --out winget`, then `komac submit winget/manifests/h/hegsie/Gitnado/<v>`
+--release-date <YYYY-MM-DD> --out winget`, then `komac submit winget/manifests/g/GitTab/GitTab/<v>`
 (or `wingetcreate submit` on Windows). The templates pin the NSIS
 `ProductCode` (`Gitnado`, the uninstall registry key Tauri writes) and the
 WiX `UpgradeCode` from `tauri.conf.json`; update them together if either
@@ -87,7 +87,7 @@ changes.
 The `homebrew` job downloads the release DMG, computes its SHA-256, renders
 [`packaging/homebrew/gitnado.rb.template`](../packaging/homebrew/gitnado.rb.template)
 and pushes the result to `Casks/gitnado.rb` in the
-`hegsie/homebrew-gitnado` tap. Only Apple Silicon is published because CI
+`gittab/homebrew-gittab` tap. Only Apple Silicon is published because CI
 builds `aarch64-apple-darwin` only; the cask declares `depends_on arch: :arm64`.
 
 One-time setup:
@@ -103,7 +103,7 @@ Users install with `brew install --cask hegsie/gitnado/gitnado`.
 
 ## Scoop
 
-[`packaging/scoop/gitnado.json`](../packaging/scoop/gitnado.json) is a
+[`packaging/scoop/gittab.json`](../packaging/scoop/gittab.json) is a
 Scoop manifest that installs the MSI by extraction (`extract_dir:
 "PFiles/Gitnado"`), the same pattern the Scoop Extras bucket uses for other
 Tauri apps. The `scoop` job updates its version, URL, and hash on each release
@@ -117,7 +117,7 @@ PAT.
 Users install with:
 
 ```powershell
-scoop install https://raw.githubusercontent.com/hegsie/gitnado/main/packaging/scoop/gitnado.json
+scoop install https://raw.githubusercontent.com/hegsie/gitnado/main/packaging/scoop/gittab.json
 ```
 
 Because Scoop extracts the MSI rather than running it, the WebView2 runtime

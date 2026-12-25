@@ -9,6 +9,11 @@ import './gn-tag-list.ts';
 import './gn-pull-request-list.ts';
 import './gn-gitflow-panel.ts';
 import type { GnPullRequestList } from './gn-pull-request-list.ts';
+import {
+  renderChevronRightIcon,
+  renderPlusIcon,
+  renderRefreshIcon,
+} from '../common/gittab-icons.ts';
 
 /**
  * Left panel container component
@@ -86,17 +91,27 @@ export class GnLeftPanel extends LitElement {
         width: 20px;
         height: 20px;
         padding: 0;
-        border: none;
+        border: 1px solid transparent;
         background: transparent;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: var(--radius-sm);
+        border-radius: var(--btn-icon-radius, 6px);
         color: var(--color-text-muted);
         cursor: pointer;
         flex-shrink: 0;
-        opacity: 0.65;
-        transition: all var(--transition-fast);
+        opacity: 0.72;
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          opacity var(--transition-fast),
+          transform var(--transition-fast);
+      }
+
+      .section-action svg {
+        width: 12px;
+        height: 12px;
       }
 
       .section-header:hover .section-action {
@@ -104,8 +119,14 @@ export class GnLeftPanel extends LitElement {
       }
 
       .section-action:hover {
-        background: var(--color-bg-hover);
+        background: var(--btn-surface-hover, var(--color-bg-hover));
+        border-color: var(--btn-border-hover, var(--color-border));
         color: var(--color-text-primary);
+      }
+
+      .section-action:active:not(:disabled) {
+        background: var(--btn-surface-active, var(--color-bg-tertiary));
+        transform: translateY(0.5px);
       }
 
       .section-content {
@@ -226,10 +247,7 @@ export class GnLeftPanel extends LitElement {
             title="Manage worktrees"
             @click=${this.handleManageWorktrees}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
+            ${renderPlusIcon()}
           </button>
         </header>
         <div class="section-content">
@@ -277,10 +295,7 @@ export class GnLeftPanel extends LitElement {
             title="Create tag"
             @click=${this.handleCreateTag}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
+            ${renderPlusIcon()}
           </button>
         </header>
         <!-- ONE template position, hidden with CSS when empty. Two separate
@@ -321,10 +336,7 @@ export class GnLeftPanel extends LitElement {
               aria-label="Refresh pull requests"
               @click=${this.handleRefreshPullRequests}
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="23 4 23 10 17 10"></polyline>
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-              </svg>
+              ${renderRefreshIcon()}
             </button>
           ` : ''}
         </header>
@@ -474,11 +486,7 @@ export class GnLeftPanel extends LitElement {
   }
 
   private renderChevron(expanded: boolean) {
-    return html`
-      <svg class="chevron ${expanded ? 'expanded' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="9 18 15 12 9 6"></polyline>
-      </svg>
-    `;
+    return renderChevronRightIcon(`chevron ${expanded ? 'expanded' : ''}`);
   }
 }
 
