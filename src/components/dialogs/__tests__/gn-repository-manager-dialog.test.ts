@@ -200,8 +200,8 @@ describe('gn-repository-manager-dialog', () => {
     });
   });
 
-  describe('instant cached open & subfolder grouping', () => {
-    it('renders cached repositories grouped by subfolder immediately without scanning', async () => {
+  describe('instant cached open & Fork-style collapsible folder tree', () => {
+    it('renders subfolders collapsed alphabetically before direct repos without scanning', async () => {
       const store = repositoryManagerStore.getState();
       store.addRootFolder('/code/Development');
       store.setRootScanResult(
@@ -212,6 +212,7 @@ describe('gn-repository-manager-dialog', () => {
             { path: '/code/Development/alpha', name: 'alpha', isBare: false },
             { path: '/code/Development/clients/acme-web', name: 'acme-web', isBare: false },
             { path: '/code/Development/clients/beta-api', name: 'beta-api', isBare: false },
+            { path: '/code/Development/_AI/toolkit', name: 'toolkit', isBare: false },
           ],
         }),
       );
@@ -227,11 +228,30 @@ describe('gn-repository-manager-dialog', () => {
         'must not rescan when cache exists',
       ).to.equal(false);
 
-      const headers = queryAll(el, '.group-header').map((h) => h.textContent?.trim());
-      expect(headers).to.deep.equal(['Development', 'Development / clients']);
+      // Subfolders start collapsed and appear alphabetically before direct root repos.
+      const folders = queryAll<HTMLElement>(el, '.folder-row');
+      expect(folders.map((f) => f.querySelector('.folder-name')?.textContent?.trim())).to.deep.equal([
+        '_AI',
+        'clients',
+      ]);
+      expect(folders[0].getAttribute('aria-expanded')).to.equal('false');
+      expect(queryAll(el, '.repo-item')).to.have.lengthOf(1);
+      expect(query(el, '.repo-item .repo-name')?.textContent?.trim()).to.equal('alpha');
 
-      const items = queryAll(el, '.repo-item');
-      expect(items).to.have.lengthOf(3);
+      // Clicking a folder expands it and shows its nested repos.
+      folders[1].click();
+      await el.updateComplete;
+      expect(queryAll(el, '.folder-row')[1].getAttribute('aria-expanded')).to.equal('true');
+      expect(queryAll(el, '.repo-item .repo-name').map((n) => n.textContent?.trim())).to.deep.equal([
+        'acme-web',
+        'beta-api',
+        'alpha',
+      ]);
+
+      // Clicking again collapses it.
+      queryAll<HTMLElement>(el, '.folder-row')[1].click();
+      await el.updateComplete;
+      expect(queryAll(el, '.repo-item')).to.have.lengthOf(1);
     });
 
     it('groups nested repositories cleanly under a Windows drive root (e.g. D:\\)', async () => {
@@ -254,11 +274,46 @@ describe('gn-repository-manager-dialog', () => {
       el.open = true;
       await el.updateComplete;
 
-      const headers = queryAll(el, '.group-header').map((h) => h.textContent?.trim());
-      expect(headers).to.deep.equal(['D:', 'D: / clients']);
+      const folderNames = queryAll(el, '.folder-row .folder-name').map((f) =>
+        f.textContent?.trim(),
+      );
+      expect(folderNames).to.deep.equal(['clients']);
+
+      query<HTMLElement>(el, '.folder-row')!.click();
+      await el.updateComplete;
 
       const paths = queryAll(el, '.repo-item .repo-path').map((p) => p.textContent?.trim());
-      expect(paths).to.deep.equal(['direct-repo', 'clients/acme']);
+      expect(paths).to.deep.equal(['clients/acme', 'direct-repo']);
+    });
+
+    it('renders a collapsible Recent section above Repositories when recent repos exist', async () => {
+      repositoryStore.getState().addRecentRepository('/code/recent-app', 'recent-app');
+      const store = repositoryManagerStore.getState();
+      store.addRootFolder('/code/Development');
+      store.setRootScanResult(
+        '/code/Development',
+        makeScanResult({
+          root: '/code/Development',
+          repositories: [{ path: '/code/Development/alpha', name: 'alpha', isBare: false }],
+        }),
+      );
+
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.open = true;
+      await el.updateComplete;
+
+      const sections = queryAll(el, '.section-header').map((s) => s.textContent?.trim());
+      expect(sections[0]).to.contain('Recent');
+      expect(sections[1]).to.contain('Repositories');
+      expect(queryAll(el, '.recent-item')).to.have.lengthOf(1);
+
+      // Collapse Recent section
+      query<HTMLButtonElement>(el, '.section-recent')!.click();
+      await el.updateComplete;
+      expect(queryAll(el, '.recent-item')).to.have.lengthOf(0);
+      expect(queryAll(el, '.repo-item')).to.have.lengthOf(1);
     });
 
     it('surfaces a truncation warning notice when any cached root is truncated', async () => {
@@ -295,12 +350,15 @@ describe('gn-repository-manager-dialog', () => {
       );
     });
 
-    it('filters by repo name and relative subfolder path with match highlight', async () => {
+    it('filters by repo name and relative subfolder path, auto-expanding matching folders', async () => {
       const el = await fixture<GnRepositoryManagerDialog>(
         html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
       );
       el.open = true;
       await el.updateComplete;
+
+      // Collapsed initially: only direct root repo "alpha" is visible.
+      expect(queryAll(el, '.repo-item')).to.have.lengthOf(1);
 
       const input = query<HTMLInputElement>(el, '.search-input')!;
       input.value = 'clients';
@@ -310,7 +368,7 @@ describe('gn-repository-manager-dialog', () => {
       const items = queryAll(el, '.repo-item');
       expect(items).to.have.lengthOf(1);
       expect(items[0].textContent).to.contain('acme-web');
-      expect(items[0].querySelector('mark')).to.exist;
+      expect(query(el, '.folder-name mark')).to.exist;
 
       input.value = 'zeta';
       input.dispatchEvent(new Event('input'));
@@ -320,9 +378,15 @@ describe('gn-repository-manager-dialog', () => {
       expect(zetaItems).to.have.lengthOf(1);
       expect(zetaItems[0].textContent).to.contain('zeta-cli');
       expect(zetaItems[0].querySelector('.repo-name mark')).to.exist;
+
+      // Clearing search restores collapsed subfolder state.
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      await el.updateComplete;
+      expect(queryAll(el, '.repo-item')).to.have.lengthOf(1);
     });
 
-    it('supports ArrowDown, ArrowUp, Home, and End across repo rows', async () => {
+    it('supports ArrowDown, ArrowUp, ArrowRight, ArrowLeft, Home, End, and Enter on tree rows', async () => {
       const el = await fixture<GnRepositoryManagerDialog>(
         html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
       );
@@ -330,26 +394,52 @@ describe('gn-repository-manager-dialog', () => {
       await el.updateComplete;
 
       const input = query<HTMLInputElement>(el, '.search-input')!;
-      const selectedName = () =>
-        query(el, '.repo-item.selected .repo-name')?.textContent?.trim();
+      const selectedLabel = () => {
+        const row = query(el, '.tree-row.selected');
+        return (
+          row?.querySelector('.folder-name')?.textContent?.trim() ??
+          row?.querySelector('.repo-name')?.textContent?.trim()
+        );
+      };
 
-      expect(selectedName()).to.equal('alpha');
+      // Visible order (collapsed): [clients, tools, alpha]
+      expect(selectedLabel()).to.equal('clients');
+
+      // ArrowRight expands "clients"
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await el.updateComplete;
+      expect(queryAll(el, '.folder-row')[0].getAttribute('aria-expanded')).to.equal('true');
 
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       await el.updateComplete;
-      expect(selectedName()).to.equal('acme-web');
+      expect(selectedLabel()).to.equal('acme-web');
+
+      // ArrowLeft on child repo jumps back to parent folder "clients"
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      await el.updateComplete;
+      expect(selectedLabel()).to.equal('clients');
+
+      // ArrowLeft on expanded folder collapses it
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      await el.updateComplete;
+      expect(queryAll(el, '.folder-row')[0].getAttribute('aria-expanded')).to.equal('false');
+
+      // Enter toggles folder expand/collapse
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await el.updateComplete;
+      expect(queryAll(el, '.folder-row')[0].getAttribute('aria-expanded')).to.equal('true');
 
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
       await el.updateComplete;
-      expect(selectedName()).to.equal('zeta-cli');
+      expect(selectedLabel()).to.equal('alpha');
 
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
       await el.updateComplete;
-      expect(selectedName()).to.equal('acme-web');
+      expect(selectedLabel()).to.equal('tools');
 
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
       await el.updateComplete;
-      expect(selectedName()).to.equal('alpha');
+      expect(selectedLabel()).to.equal('clients');
     });
 
     it('guards against parked-cursor hover hijacking until mousemove', async () => {
@@ -359,7 +449,7 @@ describe('gn-repository-manager-dialog', () => {
       el.open = true;
       await el.updateComplete;
 
-      const rows = queryAll<HTMLElement>(el, '.repo-item');
+      const rows = queryAll<HTMLElement>(el, '.tree-row');
       expect(rows[0].classList.contains('selected')).to.equal(true);
 
       // Parked cursor mouseenter before any mousemove must not hijack selection
@@ -869,6 +959,13 @@ describe('gn-repository-manager-dialog', () => {
       el.open = true;
       await el.updateComplete;
 
+      // Expand the top-level Development folder's "clients" subfolder to inspect badges.
+      const clientsFolder = queryAll<HTMLElement>(el, '.folder-row').find((f) =>
+        f.querySelector('.folder-name')?.textContent?.trim() === 'clients',
+      )!;
+      clientsFolder.click();
+      await el.updateComplete;
+
       const rows = queryAll<HTMLElement>(el, '.repo-item');
       expect(rows, 'overlapping repo deduplicated to 2 total').to.have.lengthOf(2);
 
@@ -884,6 +981,147 @@ describe('gn-repository-manager-dialog', () => {
         b.textContent?.trim(),
       );
       expect(bareBadges).to.deep.equal(['bare']);
+    });
+  });
+
+  describe('tri-state folder checkboxes & bulk add', () => {
+    beforeEach(() => {
+      const store = repositoryManagerStore.getState();
+      store.addRootFolder('C:\\Development');
+      store.setRootScanResult(
+        'C:\\Development',
+        makeScanResult({
+          root: 'C:\\Development',
+          repositories: [
+            { path: 'C:\\Development\\clients\\web', name: 'web', isBare: false },
+            { path: 'C:\\Development\\clients\\mobile\\ios', name: 'ios', isBare: false },
+            { path: 'C:\\Development\\clients\\mobile\\android', name: 'android', isBare: false },
+            { path: 'C:\\Development\\standalone', name: 'standalone', isBare: false },
+          ],
+        }),
+      );
+    });
+
+    it('checks/unchecks all recursive descendants and sets indeterminate when partially selected', async () => {
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.open = true;
+      await el.updateComplete;
+
+      const clientsCheckbox = query<HTMLInputElement>(
+        el,
+        'input[aria-label="Select all repositories in clients"]',
+      )!;
+      expect(clientsCheckbox.checked).to.equal(false);
+      expect(clientsCheckbox.indeterminate).to.equal(false);
+
+      // Checking collapsed folder selects all 3 nested descendants (web, ios, android).
+      clientsCheckbox.click();
+      await el.updateComplete;
+      expect(clientsCheckbox.checked).to.equal(true);
+      expect(clientsCheckbox.indeterminate).to.equal(false);
+      expect(query(el, '.bulk-open-btn')?.textContent?.trim()).to.equal('Open Selected (3)');
+
+      // Expand clients -> uncheck "web" -> folder becomes indeterminate (2 of 3).
+      query<HTMLElement>(el, '.folder-row')!.click();
+      await el.updateComplete;
+      const webCheckbox = query<HTMLInputElement>(el, 'input[aria-label="Select web"]')!;
+      expect(webCheckbox.checked).to.equal(true);
+      webCheckbox.click();
+      await el.updateComplete;
+
+      expect(clientsCheckbox.checked).to.equal(false);
+      expect(clientsCheckbox.indeterminate).to.equal(true);
+      expect(query(el, '.bulk-open-btn')?.textContent?.trim()).to.equal('Open Selected (2)');
+
+      // Clicking folder again from indeterminate selects all 3 again; next click clears all 3.
+      clientsCheckbox.click();
+      await el.updateComplete;
+      expect(clientsCheckbox.checked).to.equal(true);
+      expect(clientsCheckbox.indeterminate).to.equal(false);
+      clientsCheckbox.click();
+      await el.updateComplete;
+      expect(clientsCheckbox.checked).to.equal(false);
+      expect(query(el, '.bulk-open-btn')).to.equal(null);
+    });
+
+    it('bulk opens checked repos in All mode without calling add_repository_to_workspace', async () => {
+      workspaceStore.getState().setActiveWorkspaceId(null);
+
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      let closed = false;
+      el.addEventListener('close', () => {
+        closed = true;
+      });
+      el.open = true;
+      await el.updateComplete;
+
+      query<HTMLInputElement>(el, 'input[aria-label="Select all repositories in clients"]')!.click();
+      await el.updateComplete;
+
+      const bulkBtn = query<HTMLButtonElement>(el, '.bulk-open-btn')!;
+      expect(bulkBtn.textContent?.trim()).to.equal('Open Selected (3)');
+      bulkBtn.click();
+
+      await waitUntil(() => closed, 'dialog closes after bulk open');
+      expect(repositoryStore.getState().openRepositories).to.have.lengthOf(3);
+      expect(invokeCallArgs.some((c) => c.command === 'add_repository_to_workspace')).to.equal(
+        false,
+      );
+      expect(uiStore.getState().toasts.at(-1)?.type).to.equal('success');
+      expect(uiStore.getState().toasts.at(-1)?.message).to.contain('Opened 3 repositories');
+    });
+
+    it('bulk opens and persists checked repos into the active named workspace (skipping duplicates)', async () => {
+      const ws = makeWorkspace({
+        id: 'ws-clients',
+        name: 'Clients',
+        repositories: [{ path: 'c:/development/clients/web/', name: 'web' }],
+      });
+      workspaceStore.getState().setWorkspaces([ws]);
+      workspaceStore.getState().setActiveWorkspaceId('ws-clients');
+
+      mockResponses['add_repository_to_workspace'] = (args) => {
+        const current = workspaceStore.getState().workspaces.find((w) => w.id === 'ws-clients')!;
+        return {
+          ...current,
+          repositories: [
+            ...current.repositories,
+            { path: args.path as string, name: args.name as string },
+          ],
+        };
+      };
+
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      let closed = false;
+      el.addEventListener('close', () => {
+        closed = true;
+      });
+      el.open = true;
+      await el.updateComplete;
+
+      query<HTMLInputElement>(el, 'input[aria-label="Select all repositories in clients"]')!.click();
+      await el.updateComplete;
+
+      const bulkBtn = query<HTMLButtonElement>(el, '.bulk-open-btn')!;
+      expect(bulkBtn.textContent?.trim()).to.equal('Add 3 to "Clients"');
+      bulkBtn.click();
+
+      await waitUntil(() => closed, 'dialog closes after bulk add');
+      expect(repositoryStore.getState().openRepositories).to.have.lengthOf(3);
+      const addCalls = invokeCallArgs.filter((c) => c.command === 'add_repository_to_workspace');
+      expect(
+        addCalls.map((c) => c.args.name),
+        'skips web which is already in workspace',
+      ).to.deep.equal(['android', 'ios']);
+      expect(
+        workspaceStore.getState().workspaces.find((w) => w.id === 'ws-clients')?.repositories,
+      ).to.have.lengthOf(3);
     });
   });
 });

@@ -1,7 +1,9 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { sharedStyles } from '../../styles/shared-styles.ts';
 import { repositoryStore } from '../../stores/index.ts';
+import { isTopOverlay } from '../../utils/overlay-stack.ts';
 import './gn-branch-list.ts';
 import './gn-worktree-list.ts';
 import './gn-stash-list.ts';
@@ -15,9 +17,78 @@ import {
   renderRefreshIcon,
 } from '../common/gittab-icons.ts';
 
+export const DEFAULT_LEFT_PANEL_ORDER = [
+  'branches',
+  'worktrees',
+  'stashes',
+  'tags',
+  'pull-requests',
+  'gitflow',
+] as const;
+
+export type LeftPanelSectionId = (typeof DEFAULT_LEFT_PANEL_ORDER)[number];
+
+export const LEFT_PANEL_ORDER_STORAGE_KEY = 'gittab-left-panel-order';
+
+const SECTION_LABELS: Record<LeftPanelSectionId, string> = {
+  branches: 'Branches',
+  worktrees: 'Worktrees',
+  stashes: 'Stashes',
+  tags: 'Tags',
+  'pull-requests': 'Pull Requests',
+  gitflow: 'Git Flow',
+};
+
+const VALID_SECTION_IDS = new Set<string>(DEFAULT_LEFT_PANEL_ORDER);
+
+/**
+ * Sanitize a persisted section order: keep valid unique IDs in their stored
+ * order and append any missing default IDs.
+ */
+export function sanitizeSectionOrder(raw: unknown): LeftPanelSectionId[] {
+  const result: LeftPanelSectionId[] = [];
+  const seen = new Set<string>();
+
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string' && VALID_SECTION_IDS.has(item) && !seen.has(item)) {
+        seen.add(item);
+        result.push(item as LeftPanelSectionId);
+      }
+    }
+  }
+
+  for (const id of DEFAULT_LEFT_PANEL_ORDER) {
+    if (!seen.has(id)) {
+      result.push(id);
+    }
+  }
+
+  return result;
+}
+
+function loadSectionOrder(): LeftPanelSectionId[] {
+  try {
+    const raw = localStorage.getItem(LEFT_PANEL_ORDER_STORAGE_KEY);
+    if (!raw) return [...DEFAULT_LEFT_PANEL_ORDER];
+    return sanitizeSectionOrder(JSON.parse(raw));
+  } catch {
+    return [...DEFAULT_LEFT_PANEL_ORDER];
+  }
+}
+
+function saveSectionOrder(order: LeftPanelSectionId[]): void {
+  try {
+    localStorage.setItem(LEFT_PANEL_ORDER_STORAGE_KEY, JSON.stringify(order));
+  } catch {
+    // Ignore storage errors (e.g. private browsing or quota limits)
+  }
+}
+
 /**
  * Left panel container component
- * Contains branch list, stashes, and tags
+ * Contains branch list, worktrees, stashes, tags, pull requests, and git flow.
+ * Sections can be reordered via right-click context menu (Move Up / Move Down / Reset Order).
  */
 @customElement('gn-left-panel')
 export class GnLeftPanel extends LitElement {
@@ -35,6 +106,10 @@ export class GnLeftPanel extends LitElement {
         display: flex;
         flex-direction: column;
         min-height: 0;
+      }
+
+      .section + .section {
+        border-top: 1px solid var(--color-border);
       }
 
       .section-header {
@@ -143,10 +218,9 @@ export class GnLeftPanel extends LitElement {
       .refs-section {
         flex: 0 0 auto;
         max-height: 42%;
-        border-top: 1px solid var(--color-border);
       }
 
-      .branches-section.collapsed ~ .refs-section:not(.collapsed) {
+      .refs-section.expand-full {
         flex: 1 1 auto;
         max-height: none;
       }
@@ -171,6 +245,51 @@ export class GnLeftPanel extends LitElement {
         font-size: var(--font-size-sm);
         text-align: center;
       }
+
+      .menu-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+      }
+
+      .section-context-menu {
+        position: fixed;
+        z-index: 1000;
+        min-width: 160px;
+        padding: var(--spacing-xs);
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .context-menu-item {
+        display: block;
+        width: 100%;
+        padding: var(--spacing-xs) var(--spacing-sm);
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--color-text-primary);
+        font-size: var(--font-size-sm);
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .context-menu-item:hover:not(:disabled) {
+        background: var(--color-bg-hover);
+      }
+
+      .context-menu-item:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .context-menu-separator {
+        height: 1px;
+        margin: var(--spacing-xs) 0;
+        background: var(--color-border);
+      }
     `,
   ];
 
@@ -180,8 +299,12 @@ export class GnLeftPanel extends LitElement {
   @state() private tagCount: number = 0;
   @state() private pullRequestCount: number = 0;
   @state() private expandedSections = new Set<string>(['branches']);
+  @state() private sectionOrder: LeftPanelSectionId[] = loadSectionOrder();
+  @state() private contextMenu: { sectionId: LeftPanelSectionId; x: number; y: number } | null =
+    null;
 
   private unsubscribe?: () => void;
+  private escapeListenerAttached = false;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -206,6 +329,324 @@ export class GnLeftPanel extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.unsubscribe?.();
+    if (this.escapeListenerAttached) {
+      document.removeEventListener('keydown', this.handleOverlayEscape, { capture: true });
+      this.escapeListenerAttached = false;
+    }
+  }
+
+  private handleOverlayEscape = (e: KeyboardEvent): void => {
+    if (!isTopOverlay(this)) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      this.contextMenu = null;
+    }
+  };
+
+  private syncEscapeListener(): void {
+    const open = this.contextMenu !== null;
+    if (open && !this.escapeListenerAttached) {
+      document.addEventListener('keydown', this.handleOverlayEscape, { capture: true });
+      this.escapeListenerAttached = true;
+    } else if (!open && this.escapeListenerAttached) {
+      document.removeEventListener('keydown', this.handleOverlayEscape, { capture: true });
+      this.escapeListenerAttached = false;
+    }
+  }
+
+  protected updated(): void {
+    this.syncEscapeListener();
+  }
+
+  private clampMenuPosition(x: number, y: number): { x: number; y: number } {
+    const menuWidth = 176;
+    const menuHeight = 116;
+    const maxX = Math.max(8, window.innerWidth - menuWidth - 8);
+    const maxY = Math.max(8, window.innerHeight - menuHeight - 8);
+    return {
+      x: Math.max(8, Math.min(x, maxX)),
+      y: Math.max(8, Math.min(y, maxY)),
+    };
+  }
+
+  private handleHeaderContextMenu(e: MouseEvent, sectionId: LeftPanelSectionId): void {
+    e.preventDefault();
+    e.stopPropagation();
+    const { x, y } = this.clampMenuPosition(e.clientX, e.clientY);
+    this.contextMenu = { sectionId, x, y };
+  }
+
+  private moveSection(sectionId: LeftPanelSectionId, delta: -1 | 1): void {
+    const idx = this.sectionOrder.indexOf(sectionId);
+    const targetIdx = idx + delta;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= this.sectionOrder.length) {
+      this.contextMenu = null;
+      return;
+    }
+
+    const next = [...this.sectionOrder];
+    [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+    this.sectionOrder = next;
+    saveSectionOrder(next);
+    this.contextMenu = null;
+  }
+
+  private resetSectionOrder(): void {
+    const next = [...DEFAULT_LEFT_PANEL_ORDER];
+    this.sectionOrder = next;
+    saveSectionOrder(next);
+    this.contextMenu = null;
+  }
+
+  private isDefaultOrder(): boolean {
+    return this.sectionOrder.every((id, index) => id === DEFAULT_LEFT_PANEL_ORDER[index]);
+  }
+
+  private renderSection(id: LeftPanelSectionId) {
+    const branchesExpanded = this.expandedSections.has('branches');
+
+    switch (id) {
+      case 'branches': {
+        return html`
+          <section
+            class="section branches-section ${branchesExpanded ? '' : 'collapsed'}"
+            data-section-id="branches"
+          >
+            <header
+              class="section-header"
+              @click=${() => this.toggleSection('branches')}
+              @contextmenu=${(e: MouseEvent) => this.handleHeaderContextMenu(e, 'branches')}
+            >
+              ${this.renderChevron(branchesExpanded)}
+              <span class="title">Branches</span>
+            </header>
+            <div class="section-content">
+              <gn-branch-list
+                .repositoryPath=${this.repositoryPath}
+                @branch-checkout=${this.handleBranchCheckout}
+                @branches-changed=${this.handleBranchesChanged}
+              ></gn-branch-list>
+            </div>
+          </section>
+        `;
+      }
+
+      case 'worktrees': {
+        const expanded = this.expandedSections.has('worktrees');
+        const expandFull = !branchesExpanded && expanded;
+        return html`
+          <section
+            class="section refs-section ${expanded ? '' : 'collapsed'} ${expandFull ? 'expand-full' : ''}"
+            data-section-id="worktrees"
+          >
+            <header
+              class="section-header"
+              @click=${() => this.toggleSection('worktrees')}
+              @contextmenu=${(e: MouseEvent) => this.handleHeaderContextMenu(e, 'worktrees')}
+            >
+              ${this.renderChevron(expanded)}
+              <span class="title">Worktrees</span>
+              ${this.worktreeCount > 0 ? html`<span class="count">${this.worktreeCount}</span>` : ''}
+              <button
+                class="section-action"
+                title="Manage worktrees"
+                @click=${this.handleManageWorktrees}
+              >
+                ${renderPlusIcon()}
+              </button>
+            </header>
+            <div class="section-content">
+              <gn-worktree-list
+                .repositoryPath=${this.repositoryPath}
+                @worktrees-changed=${this.handleWorktreesChanged}
+                @worktree-count-changed=${this.handleWorktreeCountChanged}
+              ></gn-worktree-list>
+            </div>
+          </section>
+        `;
+      }
+
+      case 'stashes': {
+        // Header always visible, like Tags: hiding the section at count 0 hid
+        // gn-stash-list's "Stash Changes" button and empty state.
+        const expanded = this.expandedSections.has('stashes');
+        const expandFull = !branchesExpanded && expanded;
+        return html`
+          <section
+            class="section refs-section ${expanded ? '' : 'collapsed'} ${expandFull ? 'expand-full' : ''}"
+            data-section-id="stashes"
+          >
+            <header
+              class="section-header"
+              @click=${() => this.toggleSection('stashes')}
+              @contextmenu=${(e: MouseEvent) => this.handleHeaderContextMenu(e, 'stashes')}
+            >
+              ${this.renderChevron(expanded)}
+              <span class="title">Stashes</span>
+              ${this.stashCount > 0 ? html`<span class="count">${this.stashCount}</span>` : ''}
+            </header>
+            <div class="section-content">
+              <gn-stash-list
+                .repositoryPath=${this.repositoryPath}
+                @stash-applied=${this.handleStashApplied}
+                @stash-created=${this.handleStashCreated}
+                @stash-dropped=${this.handleStashDropped}
+                @stash-count-changed=${this.handleStashCountChanged}
+              ></gn-stash-list>
+            </div>
+          </section>
+        `;
+      }
+
+      case 'tags': {
+        const expanded = this.expandedSections.has('tags');
+        const expandFull = !branchesExpanded && expanded;
+        return html`
+          <section
+            class="section refs-section ${expanded ? '' : 'collapsed'} ${expandFull ? 'expand-full' : ''}"
+            data-section-id="tags"
+          >
+            <header
+              class="section-header"
+              @click=${() => this.toggleSection('tags')}
+              @contextmenu=${(e: MouseEvent) => this.handleHeaderContextMenu(e, 'tags')}
+            >
+              ${this.renderChevron(expanded)}
+              <span class="title">Tags</span>
+              ${this.tagCount > 0 ? html`<span class="count">${this.tagCount}</span>` : ''}
+              <button
+                class="section-action"
+                title="Create tag"
+                @click=${this.handleCreateTag}
+              >
+                ${renderPlusIcon()}
+              </button>
+            </header>
+            <div
+              class="section-content"
+              style=${this.tagCount > 0 ? '' : 'display: none;'}
+            >
+              <gn-tag-list
+                .repositoryPath=${this.repositoryPath}
+                @tags-changed=${this.handleTagsChanged}
+                @tag-checkout=${this.handleTagCheckout}
+                @tag-count-changed=${this.handleTagCountChanged}
+              ></gn-tag-list>
+            </div>
+          </section>
+        `;
+      }
+
+      case 'pull-requests': {
+        // Collapsed by default: its content is the only sidebar section backed
+        // by a remote API, so it lazy-loads only when expanded.
+        const expanded = this.expandedSections.has('pull-requests');
+        const expandFull = !branchesExpanded && expanded;
+        return html`
+          <section
+            class="section refs-section ${expanded ? '' : 'collapsed'} ${expandFull ? 'expand-full' : ''}"
+            data-section-id="pull-requests"
+          >
+            <header
+              class="section-header"
+              @click=${() => this.toggleSection('pull-requests')}
+              @contextmenu=${(e: MouseEvent) => this.handleHeaderContextMenu(e, 'pull-requests')}
+            >
+              ${this.renderChevron(expanded)}
+              <span class="title">Pull Requests</span>
+              ${this.pullRequestCount > 0 ? html`<span class="count">${this.pullRequestCount}</span>` : ''}
+              ${expanded ? html`
+                <button
+                  class="section-action"
+                  title="Refresh pull requests"
+                  aria-label="Refresh pull requests"
+                  @click=${this.handleRefreshPullRequests}
+                >
+                  ${renderRefreshIcon()}
+                </button>
+              ` : ''}
+            </header>
+            <div class="section-content">
+              <gn-pull-request-list
+                .repositoryPath=${this.repositoryPath}
+                .expanded=${expanded}
+                @pull-request-count-changed=${this.handlePullRequestCountChanged}
+              ></gn-pull-request-list>
+            </div>
+          </section>
+        `;
+      }
+
+      case 'gitflow': {
+        const expanded = this.expandedSections.has('gitflow');
+        const expandFull = !branchesExpanded && expanded;
+        return html`
+          <section
+            class="section refs-section ${expanded ? '' : 'collapsed'} ${expandFull ? 'expand-full' : ''}"
+            data-section-id="gitflow"
+          >
+            <header
+              class="section-header"
+              @click=${() => this.toggleSection('gitflow')}
+              @contextmenu=${(e: MouseEvent) => this.handleHeaderContextMenu(e, 'gitflow')}
+            >
+              ${this.renderChevron(expanded)}
+              <span class="title">Git Flow</span>
+            </header>
+            <div class="section-content">
+              <gn-gitflow-panel
+                .repositoryPath=${this.repositoryPath}
+              ></gn-gitflow-panel>
+            </div>
+          </section>
+        `;
+      }
+    }
+  }
+
+  private renderContextMenu() {
+    if (!this.contextMenu) return nothing;
+    const { sectionId, x, y } = this.contextMenu;
+    const index = this.sectionOrder.indexOf(sectionId);
+    const isFirst = index <= 0;
+    const isLast = index >= this.sectionOrder.length - 1;
+    const label = SECTION_LABELS[sectionId];
+
+    return html`
+      <div class="menu-backdrop" @click=${() => { this.contextMenu = null; }}></div>
+      <div
+        class="section-context-menu"
+        role="menu"
+        aria-label="Section actions for ${label}"
+        style="top: ${y}px; left: ${x}px;"
+      >
+        <button
+          class="context-menu-item"
+          role="menuitem"
+          ?disabled=${isFirst}
+          @click=${() => this.moveSection(sectionId, -1)}
+        >
+          Move Up
+        </button>
+        <button
+          class="context-menu-item"
+          role="menuitem"
+          ?disabled=${isLast}
+          @click=${() => this.moveSection(sectionId, 1)}
+        >
+          Move Down
+        </button>
+        <div class="context-menu-separator"></div>
+        <button
+          class="context-menu-item"
+          role="menuitem"
+          ?disabled=${this.isDefaultOrder()}
+          @click=${() => this.resetSectionOrder()}
+        >
+          Reset Order
+        </button>
+      </div>
+    `;
   }
 
   render() {
@@ -213,154 +654,9 @@ export class GnLeftPanel extends LitElement {
       return html`<div class="placeholder">No repository open</div>`;
     }
 
-    const branchesExpanded = this.expandedSections.has('branches');
-    const worktreesExpanded = this.expandedSections.has('worktrees');
-    const stashesExpanded = this.expandedSections.has('stashes');
-    const tagsExpanded = this.expandedSections.has('tags');
-    const pullRequestsExpanded = this.expandedSections.has('pull-requests');
-    const gitflowExpanded = this.expandedSections.has('gitflow');
-
     return html`
-      <!-- Branches Section -->
-      <section class="section branches-section ${branchesExpanded ? '' : 'collapsed'}">
-        <header class="section-header" @click=${() => this.toggleSection('branches')}>
-          ${this.renderChevron(branchesExpanded)}
-          <span class="title">Branches</span>
-        </header>
-        <div class="section-content">
-          <gn-branch-list
-            .repositoryPath=${this.repositoryPath}
-            @branch-checkout=${this.handleBranchCheckout}
-            @branches-changed=${this.handleBranchesChanged}
-          ></gn-branch-list>
-        </div>
-      </section>
-
-      <!-- Worktrees Section -->
-      <section class="section refs-section ${worktreesExpanded ? '' : 'collapsed'}">
-        <header class="section-header" @click=${() => this.toggleSection('worktrees')}>
-          ${this.renderChevron(worktreesExpanded)}
-          <span class="title">Worktrees</span>
-          ${this.worktreeCount > 0 ? html`<span class="count">${this.worktreeCount}</span>` : ''}
-          <button
-            class="section-action"
-            title="Manage worktrees"
-            @click=${this.handleManageWorktrees}
-          >
-            ${renderPlusIcon()}
-          </button>
-        </header>
-        <div class="section-content">
-          <gn-worktree-list
-            .repositoryPath=${this.repositoryPath}
-            @worktrees-changed=${this.handleWorktreesChanged}
-            @worktree-count-changed=${this.handleWorktreeCountChanged}
-          ></gn-worktree-list>
-        </div>
-      </section>
-
-      <!-- Stashes Section - header always visible, like Tags.
-           Hiding the whole SECTION at count 0 hid it in exactly the state
-           where a user goes looking for it: a dirty tree with nothing stashed
-           yet. That also made gn-stash-list's "Stash Changes" button and its
-           "No stashes" empty state unreachable, so stashing was keyboard-only
-           for anyone who had never stashed before. Only the body is hidden;
-           ONE template position, as above, because swapping literals on the
-           count rebuilt <gn-stash-list> and anything stateful inside it. -->
-      <section class="section refs-section ${stashesExpanded ? '' : 'collapsed'}">
-        <header class="section-header" @click=${() => this.toggleSection('stashes')}>
-          ${this.renderChevron(stashesExpanded)}
-          <span class="title">Stashes</span>
-          ${this.stashCount > 0 ? html`<span class="count">${this.stashCount}</span>` : ''}
-        </header>
-        <div class="section-content">
-          <gn-stash-list
-            .repositoryPath=${this.repositoryPath}
-            @stash-applied=${this.handleStashApplied}
-            @stash-created=${this.handleStashCreated}
-            @stash-dropped=${this.handleStashDropped}
-            @stash-count-changed=${this.handleStashCountChanged}
-          ></gn-stash-list>
-        </div>
-      </section>
-
-      <!-- Tags Section - always show header for discoverability -->
-      <section class="section refs-section ${tagsExpanded ? '' : 'collapsed'}">
-        <header class="section-header" @click=${() => this.toggleSection('tags')}>
-          ${this.renderChevron(tagsExpanded)}
-          <span class="title">Tags</span>
-          ${this.tagCount > 0 ? html`<span class="count">${this.tagCount}</span>` : ''}
-          <button
-            class="section-action"
-            title="Create tag"
-            @click=${this.handleCreateTag}
-          >
-            ${renderPlusIcon()}
-          </button>
-        </header>
-        <!-- ONE template position, hidden with CSS when empty. Two separate
-             html template literals made lit tear down and rebuild gn-tag-list
-             every time the count crossed 0 — taking its embedded create-tag
-             dialog with it, mid-edit, with no warning. gn-tag-list and
-             gn-branch-list each already carry this exact fix internally; the
-             same hazard one level up was never addressed. An external
-             "git tag -d" picked up by the watcher is enough to trigger it. -->
-        <div
-          class="section-content"
-          style=${this.tagCount > 0 ? '' : 'display: none;'}
-        >
-          <gn-tag-list
-            .repositoryPath=${this.repositoryPath}
-            @tags-changed=${this.handleTagsChanged}
-            @tag-checkout=${this.handleTagCheckout}
-            @tag-count-changed=${this.handleTagCountChanged}
-          ></gn-tag-list>
-        </div>
-      </section>
-
-      <!-- Pull Requests Section - collapsed by default ON PURPOSE. Its content
-           is the only sidebar section backed by a REMOTE API (GitHub / GitLab /
-           Bitbucket / Azure DevOps), so it loads only once the user expands it:
-           the child's .expanded property is its lazy-load trigger, and nothing
-           is fetched at app start. It keeps its own per-repository cache, so
-           collapsing and re-expanding costs no further API calls. -->
-      <section class="section refs-section ${pullRequestsExpanded ? '' : 'collapsed'}">
-        <header class="section-header" @click=${() => this.toggleSection('pull-requests')}>
-          ${this.renderChevron(pullRequestsExpanded)}
-          <span class="title">Pull Requests</span>
-          ${this.pullRequestCount > 0 ? html`<span class="count">${this.pullRequestCount}</span>` : ''}
-          ${pullRequestsExpanded ? html`
-            <button
-              class="section-action"
-              title="Refresh pull requests"
-              aria-label="Refresh pull requests"
-              @click=${this.handleRefreshPullRequests}
-            >
-              ${renderRefreshIcon()}
-            </button>
-          ` : ''}
-        </header>
-        <div class="section-content">
-          <gn-pull-request-list
-            .repositoryPath=${this.repositoryPath}
-            .expanded=${pullRequestsExpanded}
-            @pull-request-count-changed=${this.handlePullRequestCountChanged}
-          ></gn-pull-request-list>
-        </div>
-      </section>
-
-      <!-- Git Flow Section -->
-      <section class="section refs-section ${gitflowExpanded ? '' : 'collapsed'}">
-        <header class="section-header" @click=${() => this.toggleSection('gitflow')}>
-          ${this.renderChevron(gitflowExpanded)}
-          <span class="title">Git Flow</span>
-        </header>
-        <div class="section-content">
-          <gn-gitflow-panel
-            .repositoryPath=${this.repositoryPath}
-          ></gn-gitflow-panel>
-        </div>
-      </section>
+      ${repeat(this.sectionOrder, (id) => id, (id) => this.renderSection(id))}
+      ${this.renderContextMenu()}
     `;
   }
 

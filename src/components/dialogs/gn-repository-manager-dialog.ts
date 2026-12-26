@@ -2,9 +2,11 @@
  * Fork-Style Repository Manager Dialog (`Ctrl+T`)
  *
  * Deep-scans one or more saved root folders using the existing backend scan
- * commands, opens instantaneously from cached scan results, supports live
- * fuzzy filtering grouped by subfolder, and persists newly opened repositories
- * into the active named workspace when one is selected.
+ * commands, opens instantaneously from cached scan results, renders a
+ * Fork-inspired collapsible folder tree (plus a collapsible Recent section),
+ * supports tri-state folder checkboxes for bulk add/open, live fuzzy filtering,
+ * and persists newly opened repositories into the active named workspace when
+ * one is selected.
  */
 
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
@@ -32,13 +34,47 @@ import { showToast } from '../../services/notification.service.ts';
 import { repositoryStore, workspaceStore, settingsStore } from '../../stores/index.ts';
 import { fuzzyScore, highlightMatch } from '../../utils/fuzzy-search.ts';
 import { pushOverlay, removeOverlay, isTopOverlay } from '../../utils/overlay-stack.ts';
+import type { RecentRepository } from '../../stores/repository.store.ts';
 
-interface RepositoryRowItem {
+interface TreeRepoLeaf {
   repo: DiscoveredRepository;
   repoKey: string;
-  groupLabel: string;
   relativePath: string;
+  ancestorPath: string;
 }
+
+interface RepoTreeFolderNode {
+  id: string;
+  name: string;
+  depth: number;
+  folders: RepoTreeFolderNode[];
+  repos: TreeRepoLeaf[];
+  allRepoKeys: string[];
+}
+
+type VisibleTreeRow =
+  | {
+      kind: 'recent';
+      id: string;
+      repo: DiscoveredRepository;
+      repoKey: string;
+      depth: number;
+    }
+  | {
+      kind: 'folder';
+      id: string;
+      folder: RepoTreeFolderNode;
+      parentId: string | null;
+      expanded: boolean;
+      depth: number;
+    }
+  | {
+      kind: 'repo';
+      id: string;
+      leaf: TreeRepoLeaf;
+      parentId: string | null;
+      depth: number;
+    };
 
 const DEPTH_OPTIONS = Array.from(
   { length: MAX_SCAN_MAX_DEPTH - MIN_SCAN_MAX_DEPTH + 1 },
@@ -52,23 +88,22 @@ function folderName(path: string): string {
 }
 
 /**
- * Derive the visual subfolder group header (e.g. `Development / clients`) and
- * relative path (e.g. `clients/acme-web`) for a repository discovered under
- * `root`. Preserves display casing while matching via `normalizeRepoPathKey`.
+ * Derive the subfolder segments and display relative path for a repository
+ * discovered under `root`. Preserves display casing while matching via
+ * `normalizeRepoPathKey` (including Windows drive roots like `D:\`).
  */
-function computeRelativeGroupAndPath(
+function computeRelativeFolderSegments(
   root: string,
   repoPath: string,
   repoName: string,
-): { groupLabel: string; relativePath: string } {
-  const rootBase = folderName(root);
+): { folderSegments: string[]; relativePath: string } {
   const cleanRoot = root.trim().replace(/\\/g, '/').replace(/\/+$/, '');
   const cleanRepo = repoPath.trim().replace(/\\/g, '/').replace(/\/+$/, '');
   const rootNorm = normalizeRepoPathKey(root);
   const repoNorm = normalizeRepoPathKey(repoPath);
 
   if (repoNorm === rootNorm) {
-    return { groupLabel: rootBase, relativePath: repoName };
+    return { folderSegments: [], relativePath: repoName };
   }
 
   const prefix = rootNorm.endsWith('/') ? rootNorm : `${rootNorm}/`;
@@ -77,16 +112,71 @@ function computeRelativeGroupAndPath(
     const rel = cleanRepo.slice(sliceStart);
     const segments = rel.split('/').filter(Boolean);
     if (segments.length <= 1) {
-      return { groupLabel: rootBase, relativePath: rel || repoName };
+      return { folderSegments: [], relativePath: rel || repoName };
     }
-    const parentSegments = segments.slice(0, -1);
     return {
-      groupLabel: `${rootBase} / ${parentSegments.join(' / ')}`,
+      folderSegments: segments.slice(0, -1),
       relativePath: rel,
     };
   }
 
-  return { groupLabel: rootBase, relativePath: cleanRepo || repoPath };
+  return { folderSegments: [], relativePath: cleanRepo || repoPath };
+}
+
+function finalizeFolderNode(node: RepoTreeFolderNode): string[] {
+  node.folders.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  node.repos.sort((a, b) => a.repo.name.localeCompare(b.repo.name, undefined, { sensitivity: 'base' }));
+
+  const allKeys: string[] = [];
+  for (const child of node.folders) {
+    allKeys.push(...finalizeFolderNode(child));
+  }
+  for (const leaf of node.repos) {
+    allKeys.push(leaf.repoKey);
+  }
+  node.allRepoKeys = allKeys;
+  return allKeys;
+}
+
+function filterFolderNode(
+  node: RepoTreeFolderNode,
+  queryLower: string,
+  ancestorMatched: boolean,
+): RepoTreeFolderNode | null {
+  const folderMatches = ancestorMatched || fuzzyScore(node.name, queryLower) > 0;
+  const filteredFolders: RepoTreeFolderNode[] = [];
+  for (const child of node.folders) {
+    const kept = filterFolderNode(child, queryLower, folderMatches);
+    if (kept) filteredFolders.push(kept);
+  }
+
+  const filteredRepos = folderMatches
+    ? node.repos
+    : node.repos.filter(
+        (leaf) =>
+          fuzzyScore(leaf.repo.name, queryLower) > 0 ||
+          fuzzyScore(leaf.relativePath, queryLower) > 0 ||
+          fuzzyScore(leaf.ancestorPath, queryLower) > 0,
+      );
+
+  if (filteredFolders.length === 0 && filteredRepos.length === 0) {
+    return null;
+  }
+
+  const allKeys: string[] = [];
+  for (const child of filteredFolders) {
+    allKeys.push(...child.allRepoKeys);
+  }
+  for (const leaf of filteredRepos) {
+    allKeys.push(leaf.repoKey);
+  }
+
+  return {
+    ...node,
+    folders: filteredFolders,
+    repos: filteredRepos,
+    allRepoKeys: allKeys,
+  };
 }
 
 @customElement('gn-repository-manager-dialog')
@@ -108,7 +198,7 @@ export class GnRepositoryManagerDialog extends LitElement {
         display: flex;
         justify-content: center;
         align-items: flex-start;
-        padding-top: 10vh;
+        padding-top: 8vh;
       }
 
       .overlay {
@@ -123,8 +213,8 @@ export class GnRepositoryManagerDialog extends LitElement {
         display: flex;
         flex-direction: column;
         width: 100%;
-        max-width: 680px;
-        max-height: 75vh;
+        max-width: 720px;
+        max-height: 80vh;
         background: var(--color-bg-secondary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-lg);
@@ -342,40 +432,137 @@ export class GnRepositoryManagerDialog extends LitElement {
         flex: 1;
         overflow-y: auto;
         padding: var(--spacing-xs);
-        min-height: 160px;
+        min-height: 200px;
       }
 
-      .group-header {
-        padding: var(--spacing-xs) var(--spacing-sm);
+      .section-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        padding: 4px var(--spacing-sm);
+        margin-top: 2px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--color-text-secondary);
         font-size: var(--font-size-xs);
-        font-weight: var(--font-weight-medium);
-        color: var(--color-text-muted);
+        font-weight: var(--font-weight-semibold);
+        text-align: left;
+        cursor: pointer;
         user-select: none;
       }
 
-      .repo-item {
+      .section-header:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
+      }
+
+      .section-count {
+        margin-left: auto;
+        font-weight: var(--font-weight-normal);
+        color: var(--color-text-muted);
+      }
+
+      .chevron {
+        width: 12px;
+        height: 12px;
+        color: var(--color-text-muted);
+        flex-shrink: 0;
+        transition: transform var(--transition-fast);
+      }
+
+      .chevron.expanded {
+        transform: rotate(90deg);
+      }
+
+      .tree-row {
         display: flex;
         align-items: center;
-        gap: var(--spacing-sm);
-        padding: var(--spacing-xs) var(--spacing-md);
-        border-radius: var(--radius-md);
+        gap: 6px;
+        min-height: 28px;
+        padding: 3px var(--spacing-sm);
+        padding-left: calc(var(--spacing-sm) + 8px + var(--tree-depth, 0) * 18px);
+        border-radius: var(--radius-sm);
         cursor: pointer;
         transition: background var(--transition-fast);
       }
 
-      .repo-item:hover,
-      .repo-item.selected {
+      .tree-row:hover {
         background: var(--color-bg-hover);
       }
 
-      .repo-item.selected {
+      .tree-row.selected {
         background: var(--color-primary);
+        color: var(--color-text-inverse);
+      }
+
+      .tree-checkbox {
+        width: 14px;
+        height: 14px;
+        margin: 0;
+        cursor: pointer;
+        flex-shrink: 0;
+        accent-color: var(--color-primary);
+      }
+
+      .tree-icon {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      .folder-icon {
+        color: #e8c468;
+      }
+
+      .repo-icon {
+        color: var(--color-text-secondary);
+      }
+
+      .tree-row.selected .repo-icon {
+        color: var(--color-text-inverse);
+      }
+
+      .tree-row.selected .chevron {
+        color: rgba(255, 255, 255, 0.85);
+      }
+
+      .folder-name {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--color-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .tree-row.selected .folder-name {
+        color: var(--color-text-inverse);
+      }
+
+      .folder-count {
+        font-size: 11px;
+        color: var(--color-text-muted);
+        padding: 0 6px;
+        border-radius: var(--radius-full, 999px);
+        background: var(--color-bg-tertiary);
+        flex-shrink: 0;
+      }
+
+      .tree-row.selected .folder-count {
+        background: rgba(255, 255, 255, 0.2);
         color: var(--color-text-inverse);
       }
 
       .repo-info {
         min-width: 0;
         flex: 1;
+        display: flex;
+        align-items: baseline;
+        gap: var(--spacing-sm);
       }
 
       .repo-name {
@@ -384,6 +571,8 @@ export class GnRepositoryManagerDialog extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        flex-shrink: 0;
+        max-width: 60%;
       }
 
       .repo-path {
@@ -393,21 +582,23 @@ export class GnRepositoryManagerDialog extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        min-width: 0;
       }
 
-      .repo-item.selected .repo-path {
+      .tree-row.selected .repo-path {
         color: rgba(255, 255, 255, 0.8);
       }
 
       .repo-name mark,
-      .repo-path mark {
+      .repo-path mark,
+      .folder-name mark {
         background: var(--color-warning);
         color: var(--color-text-primary);
         border-radius: 2px;
         padding: 0 1px;
       }
 
-      .repo-item.selected mark {
+      .tree-row.selected mark {
         background: rgba(255, 255, 255, 0.3);
         color: inherit;
       }
@@ -420,7 +611,7 @@ export class GnRepositoryManagerDialog extends LitElement {
       }
 
       .badge {
-        font-size: var(--font-size-xs);
+        font-size: 11px;
         padding: 1px 6px;
         border-radius: var(--radius-sm);
         border: 1px solid var(--color-border);
@@ -429,10 +620,16 @@ export class GnRepositoryManagerDialog extends LitElement {
         white-space: nowrap;
       }
 
-      .repo-item.selected .badge {
+      .tree-row.selected .badge {
         border-color: rgba(255, 255, 255, 0.35);
         background: rgba(255, 255, 255, 0.18);
         color: var(--color-text-inverse);
+      }
+
+      .chevron-spacer {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
       }
 
       .empty-state {
@@ -509,12 +706,14 @@ export class GnRepositoryManagerDialog extends LitElement {
         border-top: 1px solid var(--color-border);
         font-size: var(--font-size-xs);
         color: var(--color-text-muted);
+        background: var(--color-bg-tertiary);
       }
 
       .footer-hints {
         display: flex;
         align-items: center;
         gap: var(--spacing-md);
+        flex-wrap: wrap;
       }
 
       .footer-hint {
@@ -525,9 +724,17 @@ export class GnRepositoryManagerDialog extends LitElement {
 
       .footer-hint kbd {
         padding: 2px 4px;
-        background: var(--color-bg-tertiary);
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
         border-radius: var(--radius-sm);
         font-family: var(--font-family-mono, var(--font-mono));
+      }
+
+      .bulk-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        flex-shrink: 0;
       }
 
       .workspace-context {
@@ -544,6 +751,7 @@ export class GnRepositoryManagerDialog extends LitElement {
   @state() private scanCache: Record<string, CachedRootScan> = {};
   @state() private maxDepth = 4;
   @state() private defaultClonePath = '';
+  @state() private recentRepositories: RecentRepository[] = [];
   @state() private openRepoKeys: Set<string> = new Set();
   @state() private activeWorkspaceId: string | null = null;
   @state() private activeWorkspaceName: string | null = null;
@@ -551,7 +759,15 @@ export class GnRepositoryManagerDialog extends LitElement {
 
   @state() private searchQuery = '';
   @state() private selectedIndex = 0;
-  @state() private flatItems: RepositoryRowItem[] = [];
+  @state() private recentExpanded = true;
+  @state() private reposExpanded = true;
+  @state() private expandedFolders: Set<string> = new Set();
+  @state() private checkedRepoKeys: Set<string> = new Set();
+
+  @state() private treeFolders: RepoTreeFolderNode[] = [];
+  @state() private treeRepos: TreeRepoLeaf[] = [];
+  @state() private visibleRows: VisibleTreeRow[] = [];
+  @state() private totalDiscoveredCount = 0;
 
   @state() private isScanning = false;
   @state() private isCancelling = false;
@@ -564,8 +780,10 @@ export class GnRepositoryManagerDialog extends LitElement {
 
   @query('.search-input') private searchInput?: HTMLInputElement;
 
+  private repoByKey: Map<string, DiscoveredRepository> = new Map();
   private previouslyFocused: HTMLElement | null = null;
   private pointerMovedSinceOpen = false;
+  private initializedExpandedRoots: Set<string> = new Set();
   private unsubscribers: Array<() => void> = [];
 
   /** Monotonic token guarding against late scan progress/results. */
@@ -610,6 +828,7 @@ export class GnRepositoryManagerDialog extends LitElement {
     if (changedProps.has('open') && this.open) {
       this.searchQuery = '';
       this.selectedIndex = 0;
+      this.checkedRepoKeys = new Set();
       this.error = '';
       this.syncStores();
     }
@@ -668,6 +887,7 @@ export class GnRepositoryManagerDialog extends LitElement {
     this.scanCache = manager.scanCache;
     this.maxDepth = manager.maxDepth;
     this.defaultClonePath = settings.defaultClonePath.trim();
+    this.recentRepositories = repoState.recentRepositories;
 
     this.openRepoKeys = new Set(
       repoState.openRepositories.map((r) => normalizeRepoPathKey(r.repository.path)),
@@ -682,82 +902,218 @@ export class GnRepositoryManagerDialog extends LitElement {
       (activeWs?.repositories ?? []).map((r) => normalizeRepoPathKey(r.path)),
     );
 
-    this.rebuildFilteredItems();
+    this.rebuildTree();
   }
 
-  private rebuildFilteredItems(): void {
+  private ensureFolderNode(
+    parentFolders: RepoTreeFolderNode[],
+    id: string,
+    name: string,
+    depth: number,
+  ): RepoTreeFolderNode {
+    let existing = parentFolders.find((f) => f.id === id);
+    if (!existing) {
+      existing = { id, name, depth, folders: [], repos: [], allRepoKeys: [] };
+      parentFolders.push(existing);
+    }
+    return existing;
+  }
+
+  private rebuildTree(): void {
     const seen = new Set<string>();
-    const allItems: RepositoryRowItem[] = [];
+    const repoByKey = new Map<string, DiscoveredRepository>();
+    const rootFolderNodes: RepoTreeFolderNode[] = [];
+    const rootDirectRepos: TreeRepoLeaf[] = [];
+    const multipleRoots = this.rootFolders.length > 1;
+
+    // Seed recent repos in repoByKey so bulk open works for recent-only items too.
+    for (const recent of this.recentRepositories) {
+      const key = normalizeRepoPathKey(recent.path);
+      if (key && !repoByKey.has(key)) {
+        repoByKey.set(key, { path: recent.path, name: recent.name, isBare: false });
+      }
+    }
 
     for (const root of this.rootFolders) {
-      const cached = this.scanCache[normalizeRepoPathKey(root)];
+      const rootKey = normalizeRepoPathKey(root);
+      const cached = this.scanCache[rootKey];
       if (!cached) continue;
 
       const rootForDisplay = cached.root || root;
+      let baseFolders = rootFolderNodes;
+      let baseRepos = rootDirectRepos;
+      let baseDepth = 0;
+      let idPrefix = `${rootKey}::`;
+
+      if (multipleRoots) {
+        const rootNodeId = `root::${rootKey}`;
+        const rootNode = this.ensureFolderNode(
+          rootFolderNodes,
+          rootNodeId,
+          folderName(rootForDisplay),
+          0,
+        );
+        if (!this.initializedExpandedRoots.has(rootNodeId)) {
+          this.initializedExpandedRoots.add(rootNodeId);
+          this.expandedFolders = new Set([...this.expandedFolders, rootNodeId]);
+        }
+        baseFolders = rootNode.folders;
+        baseRepos = rootNode.repos;
+        baseDepth = 1;
+        idPrefix = `${rootNodeId}/`;
+      }
+
       for (const repo of cached.repositories) {
         const repoKey = normalizeRepoPathKey(repo.path);
         if (!repoKey || seen.has(repoKey)) continue;
         seen.add(repoKey);
+        repoByKey.set(repoKey, repo);
 
-        const { groupLabel, relativePath } = computeRelativeGroupAndPath(
+        const { folderSegments, relativePath } = computeRelativeFolderSegments(
           rootForDisplay,
           repo.path,
           repo.name,
         );
-        allItems.push({ repo, repoKey, groupLabel, relativePath });
+
+        const leaf: TreeRepoLeaf = {
+          repo,
+          repoKey,
+          relativePath,
+          ancestorPath: folderSegments.join(' / '),
+        };
+
+        if (folderSegments.length === 0) {
+          baseRepos.push(leaf);
+          continue;
+        }
+
+        let currentFolders = baseFolders;
+        let currentNode: RepoTreeFolderNode | null = null;
+        let pathId = idPrefix;
+
+        for (let i = 0; i < folderSegments.length; i++) {
+          const segment = folderSegments[i];
+          pathId += `${segment.toLowerCase()}/`;
+          currentNode = this.ensureFolderNode(currentFolders, pathId, segment, baseDepth + i);
+          currentFolders = currentNode.folders;
+        }
+
+        currentNode?.repos.push(leaf);
       }
     }
+
+    for (const folder of rootFolderNodes) {
+      finalizeFolderNode(folder);
+    }
+    rootFolderNodes.sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+    );
+    rootDirectRepos.sort((a, b) =>
+      a.repo.name.localeCompare(b.repo.name, undefined, { sensitivity: 'base' }),
+    );
+
+    this.repoByKey = repoByKey;
+    this.totalDiscoveredCount = seen.size;
 
     const queryLower = this.searchQuery.trim().toLowerCase();
-    let ordered: RepositoryRowItem[];
+    let displayFolders = rootFolderNodes;
+    let displayRepos = rootDirectRepos;
 
-    if (!queryLower) {
-      ordered = this.groupItems(
-        [...allItems].sort(
-          (a, b) =>
-            a.groupLabel.localeCompare(b.groupLabel) ||
-            a.repo.name.localeCompare(b.repo.name),
-        ),
+    if (queryLower) {
+      displayFolders = rootFolderNodes
+        .map((folder) => filterFolderNode(folder, queryLower, false))
+        .filter((f): f is RepoTreeFolderNode => f !== null);
+      displayRepos = rootDirectRepos.filter(
+        (leaf) =>
+          fuzzyScore(leaf.repo.name, queryLower) > 0 ||
+          fuzzyScore(leaf.relativePath, queryLower) > 0,
       );
-    } else {
-      const scored = allItems
-        .map((item) => {
-          const nameScore = fuzzyScore(item.repo.name, queryLower);
-          const pathScore = fuzzyScore(item.relativePath, queryLower);
-          const groupScore = fuzzyScore(item.groupLabel, queryLower);
-          const score = Math.max(nameScore > 0 ? nameScore * 2 : 0, pathScore, groupScore);
-          return { item, score };
-        })
-        .filter(({ score }) => score > 0)
-        .sort(
-          (a, b) =>
-            b.score - a.score || a.item.repo.name.localeCompare(b.item.repo.name),
-        )
-        .map(({ item }) => item);
-
-      // Display order === array order: stable-partition by groupLabel.
-      ordered = this.groupItems(scored);
     }
 
-    this.flatItems = ordered;
-    if (ordered.length === 0) {
-      this.selectedIndex = 0;
-    } else if (this.selectedIndex >= ordered.length) {
-      this.selectedIndex = ordered.length - 1;
-    }
-  }
+    this.treeFolders = displayFolders;
+    this.treeRepos = displayRepos;
 
-  private groupItems(items: RepositoryRowItem[]): RepositoryRowItem[] {
-    const grouped = new Map<string, RepositoryRowItem[]>();
-    for (const item of items) {
-      const bucket = grouped.get(item.groupLabel);
-      if (bucket) {
-        bucket.push(item);
-      } else {
-        grouped.set(item.groupLabel, [item]);
+    // Prune checked keys that no longer exist in any root or recent list.
+    if (this.checkedRepoKeys.size > 0) {
+      const validChecked = new Set<string>();
+      for (const key of this.checkedRepoKeys) {
+        if (repoByKey.has(key)) validChecked.add(key);
+      }
+      if (validChecked.size !== this.checkedRepoKeys.size) {
+        this.checkedRepoKeys = validChecked;
       }
     }
-    return [...grouped.values()].flat();
+
+    this.rebuildVisibleRows(Boolean(queryLower));
+  }
+
+  private rebuildVisibleRows(isSearching: boolean): void {
+    const rows: VisibleTreeRow[] = [];
+
+    if (!isSearching && this.recentExpanded && this.recentRepositories.length > 0) {
+      for (const recent of this.recentRepositories) {
+        const repoKey = normalizeRepoPathKey(recent.path);
+        if (!repoKey) continue;
+        rows.push({
+          kind: 'recent',
+          id: `recent::${repoKey}`,
+          repo: this.repoByKey.get(repoKey) ?? {
+            path: recent.path,
+            name: recent.name,
+            isBare: false,
+          },
+          repoKey,
+          depth: 0,
+        });
+      }
+    }
+
+    if (this.reposExpanded || isSearching) {
+      const walkFolder = (folder: RepoTreeFolderNode, parentId: string | null): void => {
+        const expanded = isSearching || this.expandedFolders.has(folder.id);
+        rows.push({
+          kind: 'folder',
+          id: folder.id,
+          folder,
+          parentId,
+          expanded,
+          depth: folder.depth,
+        });
+        if (!expanded) return;
+        for (const child of folder.folders) {
+          walkFolder(child, folder.id);
+        }
+        for (const leaf of folder.repos) {
+          rows.push({
+            kind: 'repo',
+            id: `repo::${leaf.repoKey}`,
+            leaf,
+            parentId: folder.id,
+            depth: folder.depth + 1,
+          });
+        }
+      };
+
+      for (const folder of this.treeFolders) {
+        walkFolder(folder, null);
+      }
+      for (const leaf of this.treeRepos) {
+        rows.push({
+          kind: 'repo',
+          id: `repo::${leaf.repoKey}`,
+          leaf,
+          parentId: null,
+          depth: 0,
+        });
+      }
+    }
+
+    this.visibleRows = rows;
+    if (rows.length === 0) {
+      this.selectedIndex = 0;
+    } else if (this.selectedIndex >= rows.length) {
+      this.selectedIndex = rows.length - 1;
+    }
   }
 
   private detachProgress(): void {
@@ -976,6 +1332,7 @@ export class GnRepositoryManagerDialog extends LitElement {
       this.isScanning && normalizeRepoPathKey(this.scanningRoot) === removedKey;
 
     repositoryManagerStore.getState().removeRootFolder(root);
+    this.initializedExpandedRoots.delete(`root::${removedKey}`);
     const remainingRoots = repositoryManagerStore.getState().rootFolders;
 
     if (remainingRoots.length === 0) {
@@ -1021,47 +1378,136 @@ export class GnRepositoryManagerDialog extends LitElement {
     const target = e.target as HTMLInputElement;
     this.searchQuery = target.value;
     this.selectedIndex = 0;
-    this.rebuildFilteredItems();
+    this.rebuildTree();
+  }
+
+  private toggleRecentSection(): void {
+    this.recentExpanded = !this.recentExpanded;
+    this.rebuildVisibleRows(Boolean(this.searchQuery.trim()));
+  }
+
+  private toggleReposSection(): void {
+    this.reposExpanded = !this.reposExpanded;
+    this.rebuildVisibleRows(Boolean(this.searchQuery.trim()));
+  }
+
+  private toggleFolderExpanded(folderId: string): void {
+    const next = new Set(this.expandedFolders);
+    if (next.has(folderId)) {
+      next.delete(folderId);
+    } else {
+      next.add(folderId);
+    }
+    this.expandedFolders = next;
+    this.rebuildVisibleRows(Boolean(this.searchQuery.trim()));
+  }
+
+  private setFolderExpanded(folderId: string, expand: boolean): void {
+    const currentlyExpanded = this.expandedFolders.has(folderId);
+    if (currentlyExpanded === expand) return;
+    const next = new Set(this.expandedFolders);
+    if (expand) {
+      next.add(folderId);
+    } else {
+      next.delete(folderId);
+    }
+    this.expandedFolders = next;
+    this.rebuildVisibleRows(Boolean(this.searchQuery.trim()));
+  }
+
+  private toggleRepoChecked(repoKey: string): void {
+    const next = new Set(this.checkedRepoKeys);
+    if (next.has(repoKey)) {
+      next.delete(repoKey);
+    } else {
+      next.add(repoKey);
+    }
+    this.checkedRepoKeys = next;
+  }
+
+  private toggleFolderChecked(folder: RepoTreeFolderNode): void {
+    const next = new Set(this.checkedRepoKeys);
+    const allChecked =
+      folder.allRepoKeys.length > 0 && folder.allRepoKeys.every((key) => next.has(key));
+    if (allChecked) {
+      for (const key of folder.allRepoKeys) {
+        next.delete(key);
+      }
+    } else {
+      for (const key of folder.allRepoKeys) {
+        next.add(key);
+      }
+    }
+    this.checkedRepoKeys = next;
+  }
+
+  private clearCheckedRepos(): void {
+    this.checkedRepoKeys = new Set();
   }
 
   private handleSearchKeyDown(e: KeyboardEvent): void {
+    const row = this.visibleRows[this.selectedIndex];
+
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        if (this.flatItems.length > 0) {
-          this.selectedIndex = Math.min(this.selectedIndex + 1, this.flatItems.length - 1);
+        if (this.visibleRows.length > 0) {
+          this.selectedIndex = Math.min(this.selectedIndex + 1, this.visibleRows.length - 1);
           this.scrollSelectedIntoView();
         }
         break;
       case 'ArrowUp':
         e.preventDefault();
-        if (this.flatItems.length > 0) {
+        if (this.visibleRows.length > 0) {
           this.selectedIndex = Math.max(this.selectedIndex - 1, 0);
           this.scrollSelectedIntoView();
         }
         break;
+      case 'ArrowRight':
+        if (row?.kind === 'folder' && !row.expanded) {
+          e.preventDefault();
+          this.setFolderExpanded(row.folder.id, true);
+        }
+        break;
+      case 'ArrowLeft':
+        if (row?.kind === 'folder' && row.expanded && !this.searchQuery.trim()) {
+          e.preventDefault();
+          this.setFolderExpanded(row.folder.id, false);
+        } else if (row && (row.kind === 'folder' || row.kind === 'repo') && row.parentId) {
+          const parentIdx = this.visibleRows.findIndex(
+            (r) => r.kind === 'folder' && r.folder.id === row.parentId,
+          );
+          if (parentIdx >= 0) {
+            e.preventDefault();
+            this.selectedIndex = parentIdx;
+            this.scrollSelectedIntoView();
+          }
+        }
+        break;
       case 'Home':
-        if (this.flatItems.length > 0) {
+        if (this.visibleRows.length > 0) {
           e.preventDefault();
           this.selectedIndex = 0;
           this.scrollSelectedIntoView();
         }
         break;
       case 'End':
-        if (this.flatItems.length > 0) {
+        if (this.visibleRows.length > 0) {
           e.preventDefault();
-          this.selectedIndex = this.flatItems.length - 1;
+          this.selectedIndex = this.visibleRows.length - 1;
           this.scrollSelectedIntoView();
         }
         break;
-      case 'Enter': {
+      case 'Enter':
         e.preventDefault();
-        const item = this.flatItems[this.selectedIndex];
-        if (item) {
-          void this.handleSelectRepo(item.repo);
+        if (row?.kind === 'folder') {
+          this.toggleFolderExpanded(row.folder.id);
+        } else if (row?.kind === 'repo') {
+          void this.handleSelectRepo(row.leaf.repo);
+        } else if (row?.kind === 'recent') {
+          void this.handleSelectRepo(row.repo);
         }
         break;
-      }
       case 'Escape':
         if (!isTopOverlay(this)) return;
         e.preventDefault();
@@ -1072,7 +1518,7 @@ export class GnRepositoryManagerDialog extends LitElement {
 
   private scrollSelectedIntoView(): void {
     void this.updateComplete.then(() => {
-      const selected = this.shadowRoot?.querySelector('.repo-item.selected');
+      const selected = this.shadowRoot?.querySelector('.tree-row.selected');
       selected?.scrollIntoView({ block: 'nearest' });
     });
   }
@@ -1089,10 +1535,51 @@ export class GnRepositoryManagerDialog extends LitElement {
 
   private handleRowClick(index: number): void {
     this.selectedIndex = index;
-    const item = this.flatItems[index];
-    if (item) {
-      void this.handleSelectRepo(item.repo);
+    const row = this.visibleRows[index];
+    if (!row) return;
+    if (row.kind === 'folder') {
+      this.toggleFolderExpanded(row.folder.id);
+    } else if (row.kind === 'repo') {
+      void this.handleSelectRepo(row.leaf.repo);
+    } else if (row.kind === 'recent') {
+      void this.handleSelectRepo(row.repo);
     }
+  }
+
+  private async openAndMaybePersistToWorkspace(
+    repo: DiscoveredRepository,
+  ): Promise<{ opened: boolean; alreadyOpen: boolean; error?: string; workspaceWarn?: string }> {
+    const outcome = await openRepositoryPath(repo.path);
+    if (outcome.status === 'error') {
+      return { opened: false, alreadyOpen: false, error: outcome.message ?? 'Failed to open repository' };
+    }
+
+    let workspaceWarn: string | undefined;
+    const wsState = workspaceStore.getState();
+    const activeWorkspaceId = wsState.activeWorkspaceId;
+    if (activeWorkspaceId !== null) {
+      const activeWs = wsState.workspaces.find((w) => w.id === activeWorkspaceId);
+      const repoKey = normalizeRepoPathKey(repo.path);
+      const alreadyInWorkspace =
+        activeWs?.repositories.some((r) => normalizeRepoPathKey(r.path) === repoKey) ?? false;
+
+      if (!alreadyInWorkspace) {
+        const addResult = await addRepositoryToWorkspace(activeWorkspaceId, repo.path, repo.name);
+        if (addResult.success && addResult.data) {
+          workspaceStore.getState().addOrUpdateWorkspace(addResult.data);
+        } else {
+          workspaceWarn =
+            addResult.error?.message ??
+            'Opened repository, but failed to add it to the active workspace';
+        }
+      }
+    }
+
+    return {
+      opened: outcome.status === 'opened',
+      alreadyOpen: outcome.status === 'already-open',
+      workspaceWarn,
+    };
   }
 
   private async handleSelectRepo(repo: DiscoveredRepository): Promise<void> {
@@ -1101,44 +1588,91 @@ export class GnRepositoryManagerDialog extends LitElement {
     this.error = '';
 
     try {
-      const outcome = await openRepositoryPath(repo.path);
-      if (outcome.status === 'error') {
-        const message = outcome.message ?? 'Failed to open repository';
-        this.error = message;
-        showToast(message, 'error');
+      const result = await this.openAndMaybePersistToWorkspace(repo);
+      if (result.error) {
+        this.error = result.error;
+        showToast(result.error, 'error');
         return;
       }
-
-      const wsState = workspaceStore.getState();
-      const activeWorkspaceId = wsState.activeWorkspaceId;
-      if (activeWorkspaceId !== null) {
-        const activeWs = wsState.workspaces.find((w) => w.id === activeWorkspaceId);
-        const repoKey = normalizeRepoPathKey(repo.path);
-        const alreadyInWorkspace =
-          activeWs?.repositories.some((r) => normalizeRepoPathKey(r.path) === repoKey) ?? false;
-
-        if (!alreadyInWorkspace) {
-          const addResult = await addRepositoryToWorkspace(
-            activeWorkspaceId,
-            repo.path,
-            repo.name,
-          );
-          if (addResult.success && addResult.data) {
-            workspaceStore.getState().addOrUpdateWorkspace(addResult.data);
-          } else {
-            showToast(
-              addResult.error?.message ??
-                'Opened repository, but failed to add it to the active workspace',
-              'warning',
-            );
-          }
-        }
+      if (result.workspaceWarn) {
+        showToast(result.workspaceWarn, 'warning');
       }
-
       this.close();
     } finally {
       this.isOpening = false;
     }
+  }
+
+  private async handleOpenCheckedRepos(): Promise<void> {
+    if (this.isOpening || this.checkedRepoKeys.size === 0) return;
+
+    const repos: DiscoveredRepository[] = [];
+    for (const key of this.checkedRepoKeys) {
+      const repo = this.repoByKey.get(key);
+      if (repo) repos.push(repo);
+    }
+    if (repos.length === 0) return;
+
+    this.isOpening = true;
+    this.error = '';
+    let opened = 0;
+    let alreadyOpen = 0;
+    const failures: string[] = [];
+    const workspaceWarnings: string[] = [];
+
+    try {
+      for (const repo of repos) {
+        const result = await this.openAndMaybePersistToWorkspace(repo);
+        if (result.error) {
+          failures.push(`${repo.name}: ${result.error}`);
+        } else {
+          if (result.opened) opened++;
+          if (result.alreadyOpen) alreadyOpen++;
+          if (result.workspaceWarn) workspaceWarnings.push(`${repo.name}: ${result.workspaceWarn}`);
+        }
+      }
+    } finally {
+      this.isOpening = false;
+    }
+
+    if (failures.length > 0) {
+      this.error =
+        failures.length === 1
+          ? `Could not open ${failures[0]}`
+          : `Could not open ${failures.length} of ${repos.length} repositories: ${failures.join('; ')}`;
+      showToast(
+        opened > 0
+          ? `Opened ${opened} of ${repos.length} repositories`
+          : 'Could not open the selected repositories',
+        opened > 0 ? 'warning' : 'error',
+      );
+      return;
+    }
+
+    if (workspaceWarnings.length > 0) {
+      showToast(
+        `Opened ${opened + alreadyOpen} repositories (${workspaceWarnings.length} failed to save to workspace)`,
+        'warning',
+      );
+    } else if (opened > 0) {
+      const wsSuffix = this.activeWorkspaceName ? ` into "${this.activeWorkspaceName}"` : '';
+      showToast(
+        opened === 1
+          ? `Opened 1 repository${wsSuffix}`
+          : `Opened ${opened} repositories${wsSuffix}`,
+        'success',
+      );
+    } else if (alreadyOpen > 0) {
+      showToast(
+        alreadyOpen === 1
+          ? 'That repository is already open'
+          : `${alreadyOpen} repositories are already open`,
+        'info',
+      );
+    }
+
+    this.checkedRepoKeys = new Set();
+    this.close();
   }
 
   private handleOverlayClick(e: MouseEvent): void {
@@ -1153,8 +1687,156 @@ export class GnRepositoryManagerDialog extends LitElement {
     );
   }
 
+  private renderChevron(expanded: boolean) {
+    return html`
+      <svg
+        class="chevron ${expanded ? 'expanded' : ''}"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    `;
+  }
+
+  private renderFolderIcon(expanded: boolean) {
+    if (expanded) {
+      return html`
+        <svg class="tree-icon folder-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v1H4.5L2 18V6z"></path>
+          <path d="M3.2 19.5 5.4 11h16.4l-2.2 8.5a1.5 1.5 0 0 1-1.45 1.1H4.65a1.5 1.5 0 0 1-1.45-1.1z" opacity="0.88"></path>
+        </svg>
+      `;
+    }
+    return html`
+      <svg class="tree-icon folder-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z"></path>
+      </svg>
+    `;
+  }
+
+  private renderRepoIcon() {
+    return html`
+      <svg
+        class="tree-icon repo-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+    `;
+  }
+
+  private renderBadges(repo: DiscoveredRepository, repoKey: string) {
+    const isOpen = this.openRepoKeys.has(repoKey);
+    const inWorkspace =
+      this.activeWorkspaceId !== null && this.activeWorkspaceRepoKeys.has(repoKey);
+    return html`
+      <div class="badges">
+        ${repo.isBare ? html`<span class="badge badge-bare">bare</span>` : nothing}
+        ${isOpen ? html`<span class="badge badge-open">open</span>` : nothing}
+        ${inWorkspace ? html`<span class="badge badge-workspace">in workspace</span>` : nothing}
+      </div>
+    `;
+  }
+
+  private renderRow(row: VisibleTreeRow, index: number, queryText: string) {
+    const selected = index === this.selectedIndex;
+
+    if (row.kind === 'folder') {
+      const { folder, expanded, depth } = row;
+      const total = folder.allRepoKeys.length;
+      const checkedCount = folder.allRepoKeys.reduce(
+        (acc, key) => acc + (this.checkedRepoKeys.has(key) ? 1 : 0),
+        0,
+      );
+      const allChecked = total > 0 && checkedCount === total;
+      const indeterminate = checkedCount > 0 && checkedCount < total;
+      const highlightedFolder = highlightMatch(folder.name, queryText);
+      // SAFETY: innerHTML is safe — highlightMatch() escapes all text before <mark>.
+
+      return html`
+        <div
+          class="tree-row folder-row ${selected ? 'selected' : ''}"
+          style="--tree-depth: ${depth};"
+          role="treeitem"
+          aria-expanded=${expanded}
+          aria-selected=${selected}
+          @click=${() => this.handleRowClick(index)}
+          @mouseenter=${() => this.handleRowHover(index)}
+          @mousemove=${() => this.handleRowMove(index)}
+        >
+          ${this.renderChevron(expanded)}
+          <input
+            type="checkbox"
+            class="tree-checkbox folder-checkbox"
+            .checked=${allChecked}
+            .indeterminate=${indeterminate}
+            aria-label="Select all repositories in ${folder.name}"
+            @click=${(e: MouseEvent) => e.stopPropagation()}
+            @change=${() => this.toggleFolderChecked(folder)}
+          />
+          ${this.renderFolderIcon(expanded)}
+          <span class="folder-name" .innerHTML=${highlightedFolder}></span>
+          <span class="folder-count">${total}</span>
+        </div>
+      `;
+    }
+
+    const repo = row.kind === 'recent' ? row.repo : row.leaf.repo;
+    const repoKey = row.kind === 'recent' ? row.repoKey : row.leaf.repoKey;
+    const pathText = row.kind === 'recent' ? repo.path : row.leaf.relativePath;
+    const checked = this.checkedRepoKeys.has(repoKey);
+    const highlightedName = highlightMatch(repo.name, queryText);
+    const highlightedPath = highlightMatch(pathText, queryText);
+    // SAFETY: innerHTML is safe — highlightMatch() escapes all text before <mark>.
+
+    return html`
+      <div
+        class="tree-row repo-item ${row.kind === 'recent' ? 'recent-item' : ''} ${selected ? 'selected' : ''}"
+        style="--tree-depth: ${row.depth};"
+        role="option"
+        aria-selected=${selected}
+        title=${repo.path}
+        @click=${() => this.handleRowClick(index)}
+        @mouseenter=${() => this.handleRowHover(index)}
+        @mousemove=${() => this.handleRowMove(index)}
+      >
+        <span class="chevron-spacer" aria-hidden="true"></span>
+        <input
+          type="checkbox"
+          class="tree-checkbox repo-checkbox"
+          .checked=${checked}
+          aria-label="Select ${repo.name}"
+          @click=${(e: MouseEvent) => e.stopPropagation()}
+          @change=${() => this.toggleRepoChecked(repoKey)}
+        />
+        ${this.renderRepoIcon()}
+        <div class="repo-info">
+          <div class="repo-name" .innerHTML=${highlightedName}></div>
+          <div class="repo-path" .innerHTML=${highlightedPath}></div>
+        </div>
+        ${this.renderBadges(repo, repoKey)}
+      </div>
+    `;
+  }
+
   private renderResults() {
-    if (this.rootFolders.length === 0) {
+    const queryText = this.searchQuery.trim();
+    const isSearching = queryText.length > 0;
+
+    if (this.rootFolders.length === 0 && (this.recentRepositories.length === 0 || isSearching)) {
       return html`
         <div class="empty-state">
           <div class="empty-title">Add a root folder to discover repositories</div>
@@ -1186,59 +1868,82 @@ export class GnRepositoryManagerDialog extends LitElement {
       `;
     }
 
-    if (this.flatItems.length === 0) {
-      if (this.isScanning) {
-        return html`<div class="empty-matches">Scanning for repositories…</div>`;
-      }
-      if (this.searchQuery.trim()) {
-        return html`<div class="empty-matches">No matching repositories</div>`;
-      }
-      return html`<div class="empty-matches">No Git repositories found in saved root folders</div>`;
-    }
+    const recentRows = this.visibleRows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.kind === 'recent');
+    const repoRows = this.visibleRows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.kind !== 'recent');
 
-    const sections: unknown[] = [];
-    let currentGroup: string | null = null;
-    const queryText = this.searchQuery.trim();
+    const hasRepoMatches = this.treeFolders.length > 0 || this.treeRepos.length > 0;
 
-    this.flatItems.forEach((item, index) => {
-      if (item.groupLabel !== currentGroup) {
-        currentGroup = item.groupLabel;
-        sections.push(
-          html`<div class="group-header" role="presentation">${item.groupLabel}</div>`,
-        );
-      }
+    return html`
+      ${!isSearching && this.recentRepositories.length > 0
+        ? html`
+            <button
+              class="section-header section-recent"
+              type="button"
+              aria-expanded=${this.recentExpanded}
+              @click=${this.toggleRecentSection}
+            >
+              ${this.renderChevron(this.recentExpanded)}
+              <span>Recent</span>
+              <span class="section-count">${this.recentRepositories.length}</span>
+            </button>
+            ${recentRows.map(({ row, index }) => this.renderRow(row, index, queryText))}
+          `
+        : nothing}
 
-      const isOpen = this.openRepoKeys.has(item.repoKey);
-      const inWorkspace =
-        this.activeWorkspaceId !== null && this.activeWorkspaceRepoKeys.has(item.repoKey);
-      const highlightedName = highlightMatch(item.repo.name, queryText);
-      const highlightedPath = highlightMatch(item.relativePath, queryText);
-      // SAFETY: innerHTML is safe here — highlightMatch() calls escapeHtml() on all text
-      // segments before wrapping matched characters in <mark> tags. See fuzzy-search.ts.
-
-      sections.push(html`
-        <div
-          class="repo-item ${index === this.selectedIndex ? 'selected' : ''}"
-          role="option"
-          aria-selected=${index === this.selectedIndex}
-          @click=${() => this.handleRowClick(index)}
-          @mouseenter=${() => this.handleRowHover(index)}
-          @mousemove=${() => this.handleRowMove(index)}
-        >
-          <div class="repo-info">
-            <div class="repo-name" .innerHTML=${highlightedName}></div>
-            <div class="repo-path" .innerHTML=${highlightedPath}></div>
-          </div>
-          <div class="badges">
-            ${item.repo.isBare ? html`<span class="badge badge-bare">bare</span>` : nothing}
-            ${isOpen ? html`<span class="badge badge-open">open</span>` : nothing}
-            ${inWorkspace ? html`<span class="badge badge-workspace">in workspace</span>` : nothing}
-          </div>
-        </div>
-      `);
-    });
-
-    return sections;
+      ${this.rootFolders.length > 0
+        ? html`
+            <button
+              class="section-header section-repositories"
+              type="button"
+              aria-expanded=${this.reposExpanded || isSearching}
+              @click=${this.toggleReposSection}
+            >
+              ${this.renderChevron(this.reposExpanded || isSearching)}
+              <span>Repositories</span>
+              <span class="section-count">${this.totalDiscoveredCount}</span>
+            </button>
+            ${hasRepoMatches
+              ? repoRows.map(({ row, index }) => this.renderRow(row, index, queryText))
+              : this.isScanning
+                ? html`<div class="empty-matches">Scanning for repositories…</div>`
+                : isSearching
+                  ? html`<div class="empty-matches">No matching repositories</div>`
+                  : html`<div class="empty-matches">No Git repositories found in saved root folders</div>`}
+          `
+        : html`
+            <div class="empty-state">
+              <div class="empty-title">Add a root folder to discover repositories</div>
+              <div class="empty-description">
+                Pick a folder such as <code>C:\Development</code> or <code>~/code</code> to
+                deep-scan for Git repositories and open them instantly from cache.
+              </div>
+              <div class="empty-actions">
+                <button
+                  class="empty-btn empty-btn-primary"
+                  type="button"
+                  @click=${this.handleAddFolder}
+                >
+                  Add Root Folder…
+                </button>
+                ${this.defaultClonePath
+                  ? html`
+                      <button
+                        class="empty-btn empty-btn-secondary"
+                        type="button"
+                        @click=${this.handleUseDefaultCloneFolder}
+                      >
+                        Use default clone folder (${this.defaultClonePath})
+                      </button>
+                    `
+                  : nothing}
+              </div>
+            </div>
+          `}
+    `;
   }
 
   render() {
@@ -1247,6 +1952,14 @@ export class GnRepositoryManagerDialog extends LitElement {
       this.scanningRootTotal > 1
         ? ` (${this.scanningRootIndex}/${this.scanningRootTotal})`
         : '';
+    const checkedCount = this.checkedRepoKeys.size;
+    const bulkLabel = this.activeWorkspaceName
+      ? this.isOpening
+        ? 'Adding…'
+        : `Add ${checkedCount} to "${this.activeWorkspaceName}"`
+      : this.isOpening
+        ? 'Opening…'
+        : `Open Selected (${checkedCount})`;
 
     return html`
       <div class="overlay" @click=${this.handleOverlayClick}></div>
@@ -1279,8 +1992,8 @@ export class GnRepositoryManagerDialog extends LitElement {
           />
           ${this.rootFolders.length > 0
             ? html`<span class="repo-count">
-                ${this.flatItems.length}
-                ${this.flatItems.length === 1 ? 'repo' : 'repos'}
+                ${this.totalDiscoveredCount}
+                ${this.totalDiscoveredCount === 1 ? 'repo' : 'repos'}
               </span>`
             : nothing}
         </div>
@@ -1360,21 +2073,48 @@ export class GnRepositoryManagerDialog extends LitElement {
 
         ${this.error ? html`<div class="error-message" role="alert">${this.error}</div>` : nothing}
 
-        <div class="results" id="repo-manager-results" role="listbox">
+        <div class="results" id="repo-manager-results" role="tree">
           ${this.renderResults()}
         </div>
 
         <div class="footer">
-          <div class="footer-hints">
-            <span class="footer-hint"><kbd>↑↓</kbd> navigate</span>
-            <span class="footer-hint"><kbd>↵</kbd> open</span>
-            <span class="footer-hint"><kbd>esc</kbd> close</span>
-          </div>
-          ${this.activeWorkspaceName
-            ? html`<span class="workspace-context">
-                Adds to workspace: ${this.activeWorkspaceName}
-              </span>`
-            : nothing}
+          ${checkedCount > 0
+            ? html`
+                <span class="workspace-context">
+                  ${checkedCount} ${checkedCount === 1 ? 'repository' : 'repositories'} selected
+                </span>
+                <div class="bulk-actions">
+                  <button
+                    class="action-btn"
+                    type="button"
+                    ?disabled=${this.isOpening}
+                    @click=${this.clearCheckedRepos}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    class="action-btn primary bulk-open-btn"
+                    type="button"
+                    ?disabled=${this.isOpening}
+                    @click=${this.handleOpenCheckedRepos}
+                  >
+                    ${bulkLabel}
+                  </button>
+                </div>
+              `
+            : html`
+                <div class="footer-hints">
+                  <span class="footer-hint"><kbd>↑↓</kbd> navigate</span>
+                  <span class="footer-hint"><kbd>←→</kbd> fold</span>
+                  <span class="footer-hint"><kbd>↵</kbd> open</span>
+                  <span class="footer-hint"><kbd>esc</kbd> close</span>
+                </div>
+                ${this.activeWorkspaceName
+                  ? html`<span class="workspace-context">
+                      Adds to workspace: ${this.activeWorkspaceName}
+                    </span>`
+                  : nothing}
+              `}
         </div>
       </div>
     `;
