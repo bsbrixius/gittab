@@ -100,7 +100,7 @@ fn save_rules(repo_path: &Path, rules: &[BranchRule]) -> Result<()> {
     if let Some(parent) = rules_path.parent() {
         fs::create_dir_all(parent).map_err(|e| {
             GitnadoError::OperationFailed(format!(
-                "Failed to create gitnado config directory: {}",
+                "Failed to create GitTab config directory: {}",
                 e
             ))
         })?;

@@ -155,8 +155,15 @@ jobs:
       # deliberately does not trigger a build: a second build after publishing
       # replaced the v0.9.0 assets that the package channels had already
       # hashed, and opened a duplicate draft for v0.9.1.
-      - name: Build Tauri app (Release)
+      - name: Detect macOS signing certificate
         if: (github.event_name == 'workflow_dispatch' && inputs.release)
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+        run: echo "HAS_APPLE_CERT=$([ -n "$APPLE_CERTIFICATE" ] && echo true || echo false)" >> "$GITHUB_ENV"
+
+      - name: Build Tauri app (Release, signed)
+        if: (github.event_name == 'workflow_dispatch' && inputs.release && env.HAS_APPLE_CERT == 'true')
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -176,6 +183,19 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: --target ${{ matrix.target }}
+
+      - name: Build Tauri app (Release, unsigned)
+        if: (github.event_name == 'workflow_dispatch' && inputs.release && env.HAS_APPLE_CERT != 'true')
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: gittab-v__VERSION__
+          releaseName: 'GitTab v__VERSION__'
+          releaseBody: 'See the assets below to download and install this version.'
+          releaseDraft: true
+          prerelease: false
+          args: --target ${{ matrix.target }} --no-sign
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

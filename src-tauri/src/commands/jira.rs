@@ -185,7 +185,7 @@ pub async fn save_jira_config(path: String, config: JiraConfig) -> Result<()> {
         if !gitnado_dir.exists() {
             std::fs::create_dir_all(&gitnado_dir).map_err(|e| {
                 GitnadoError::OperationFailed(format!(
-                    "Failed to create gitnado config directory: {}",
+                    "Failed to create GitTab config directory: {}",
                     e
                 ))
             })?;

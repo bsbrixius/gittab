@@ -494,7 +494,7 @@ const HOOKS: &[(&str, &str)] = &[
         // unqualified — and shipping a one-click template for it — meant a hook
         // could be installed, badged Enabled and counted as active while no
         // commit made in the app would ever run it.
-        "Run by git before the commit editor opens. Gitnado commits without an editor, so it does not run this hook.",
+        "Run by git before the commit editor opens. GitTab commits without an editor, so it does not run this hook.",
     ),
     (
         "commit-msg",
