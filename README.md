@@ -6,9 +6,9 @@
 [![GitHub release](https://img.shields.io/github/v/release/bsbrixius/gittab)](https://github.com/bsbrixius/gittab/releases)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/bsbrixius/gittab/releases)
 
-A modern, cross-platform Git GUI client built with Tauri, Lit, and Rust.
+A modern, cross-platform Git GUI client built with Tauri, Lit, and Rust — designed around fast, keyboard-driven multi-repository workspaces.
 
-GitTab aims to be a fast, privacy-first alternative to existing Git clients like GitHub Desktop, GitKraken, and Sourcetree. It runs entirely offline with no telemetry, account requirements, or cloud dependencies.
+GitTab combines a two-row **Workspace Bar + Repository Tabs** layout, a Fork-style **`Ctrl+T` Repository Manager** with cached deep folder scanning, a **`Ctrl+K` Quick Workspace Switcher**, and one-click **Fetch All / Pull All** batch sync — all running locally with no telemetry, account requirements, or cloud dependencies.
 
 ## Table of Contents
 
@@ -45,6 +45,7 @@ GitTab is built for developers who value **privacy, performance, and control**:
 
 | Feature | GitTab | GitHub Desktop | GitKraken | Sourcetree |
 |---------|-----------|----------------|-----------|------------|
+| Multi-Workspace Tab Bar & Repo Manager | ✅ | ❌ | ❌ | ❌ |
 | Privacy (no telemetry) | ✅ | ❌ | ❌ | ❌ |
 | No account required | ✅ | ✅ | ❌ (free tier limit) | ❌ |
 | Open source | ✅ | ✅ | ❌ | ❌ |
@@ -80,10 +81,13 @@ GitTab is built for developers who value **privacy, performance, and control**:
 
 ## Features
 
-### Repository Management
-- Open, clone, and initialize repositories
-- Multi-repository support with tabs
-- File system watching for auto-refresh
+### Workspaces & Repository Management
+- **Two-Row Workspace & Repository Tabs** - dedicated color-coded Workspace Bar ("All" + named workspaces with inline color picker and repo counts) above the repository tab strip
+- **Fork-Style Repository Manager (`Ctrl+T`)** - deep-scans one or more saved root folders (e.g. `C:\Development`) with configurable scan depth (`1–8`), instant cached reopening, live fuzzy filtering, subfolder grouping, and automatic addition to the active named workspace
+- **Quick Workspace Switcher (`Ctrl+K`)** - palette-style fuzzy switcher across "All" and saved workspaces with `Alt+0`–`Alt+9` shortcut hints
+- **Workspace Bar Batch Sync** - one-click **Fetch All** and **Pull All** directly in the workspace bar (and Workspace Manager dialog) with per-repo ref locking, remote checks, offline-gate awareness, and background tab badge hydration
+- **Per-Workspace Tab History** - `Ctrl+W` closes the active tab (safely isolated from the embedded terminal and open modals) and `Ctrl+Shift+T` reopens recently closed tabs per workspace
+- Open, clone, and initialize repositories, drag-and-drop folders, and filesystem watching for auto-refresh
 
 ### Commit Operations
 - Commit history with interactive graph visualization and infinite scroll
@@ -233,51 +237,11 @@ Pre-built binaries are available from the [Releases](https://github.com/bsbrixiu
 |----------|----------|
 | macOS (Apple Silicon) | `.dmg` |
 | Windows | `.msi` or `.exe` |
-| Linux | `.deb` or `.AppImage` |
-| Arch Linux | [AUR](https://aur.archlinux.org/packages/gittab-bin) (community) |
+| Linux | `.deb`, `.AppImage`, or `.rpm` |
 
 On Linux, saved credentials use keyutils backed by Secret Service. A running and
 unlocked Secret Service provider, such as GNOME Keyring or KWallet, is required
 to save and retrieve credentials; GitTab reports an error if one is unavailable.
-
-### Package Managers
-
-New releases are published to package managers automatically (see
-[docs/packaging.md](docs/packaging.md) for how this works).
-
-#### Windows (winget)
-
-```powershell
-winget install GitTab.GitTab
-```
-
-#### Windows (Scoop)
-
-```powershell
-scoop install https://raw.githubusercontent.com/bsbrixius/gittab/main/packaging/scoop/gittab.json
-```
-
-#### macOS (Homebrew, Apple Silicon)
-
-```bash
-brew install --cask bsbrixius/gittab/gittab
-```
-
-### Arch Linux (AUR)
-
-A community package is available on the AUR as [`gittab-bin`](https://aur.archlinux.org/packages/gittab-bin), repackaged from the official `.deb` release:
-
-```bash
-# Using an AUR helper
-yay -S gittab-bin
-
-# Or manually
-git clone https://aur.archlinux.org/gittab-bin.git
-cd gittab-bin
-makepkg -si
-```
-
-This package is community-maintained and is not an official GitTab release channel.
 
 ### Build from Source
 
@@ -337,11 +301,13 @@ Production builds are output to `src-tauri/target/release/bundle/`.
 1. **Download and Install**: Get the latest release for your platform from the [Releases](https://github.com/bsbrixius/gittab/releases) page.
 
 2. **Open a Repository**: 
-   - Click **"Open Repository"** or press `Cmd/Ctrl+O`
-   - Navigate to any existing Git repository on your machine
+   - Press `Cmd/Ctrl+T` to open the **Repository Manager**, add a root folder (e.g. `~/Development` or `C:\Development`), and jump straight into any discovered repository
+   - Click **"Open Repository"** or press `Cmd/Ctrl+O` to open a single folder
    - Or clone a repository using **"Clone Repository"**
 
 3. **Explore the Interface**:
+   - **Workspace Bar**: Switch between "All" and named workspaces, customize workspace colors, and run **Fetch All / Pull All**
+   - **Repository Tabs**: Keep multiple repositories open side by side with status dots and ahead/behind badges
    - **Left Sidebar**: Navigate between branches, tags, remotes, and stashes
    - **Center Panel**: View commit history with interactive graph
    - **Right Sidebar**: See changes, stage files, and write commit messages
@@ -381,8 +347,16 @@ Press `Cmd/Ctrl+P` to open the command palette and quickly access any feature wi
 
 | Action | macOS | Windows/Linux |
 |--------|-------|---------------|
+| Repository Manager | `Cmd+T` | `Ctrl+T` |
+| Quick Workspace Switcher | `Cmd+K` | `Ctrl+K` |
+| Workspace Manager | `Cmd+Shift+W` | `Ctrl+Shift+W` |
+| Switch to "All" / Workspace 1–9 | `Option+0` / `Option+1–9` | `Alt+0` / `Alt+1–9` |
+| Previous / Next Workspace | `Option+Left` / `Option+Right` | `Alt+Left` / `Alt+Right` |
+| Next / Previous Repository Tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| Jump to Repository Tab 1–9 | `Cmd+1–9` | `Ctrl+1–9` |
+| Close Repository Tab | `Cmd+W` | `Ctrl+W` |
+| Reopen Closed Repository Tab | `Cmd+Shift+T` | `Ctrl+Shift+T` |
 | Command Palette | `Cmd+P` | `Ctrl+P` |
-| Open Repository | `Cmd+O` | `Ctrl+O` |
 | Commit | `Cmd+Enter` | `Ctrl+Enter` |
 | Refresh | `Cmd+R` | `Ctrl+R` |
 | Stage/Unstage File | `Space` | `Space` |
@@ -824,7 +798,7 @@ Contributions are welcome! GitTab is built by the community, for the community.
 
 ### Coding Standards
 
-- **TypeScript**: Use ESLint rules defined in `.eslintrc.cjs`
+- **TypeScript**: Use ESLint rules defined in `eslint.config.mjs`
 - **Rust**: Follow `rustfmt` and `clippy` recommendations
 - **Testing**: Aim for good test coverage of new features
 - **Documentation**: Document public APIs and complex logic
@@ -840,6 +814,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 GitTab stands on the shoulders of giants. We're grateful to these projects and communities:
 
+- **[Gitnado](https://github.com/hegsie/gitnado)** - Upstream project that GitTab builds upon
 - **[libgit2](https://libgit2.org/)** - The Git library powering core operations
 - **[Tauri](https://tauri.app/)** - For making cross-platform desktop apps accessible with Rust and web technologies
 - **[Lit](https://lit.dev/)** - Lightweight web components framework
