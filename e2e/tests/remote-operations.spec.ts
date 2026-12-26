@@ -153,7 +153,7 @@ test.describe('Fetch, Pull and Push with no remote configured', () => {
     // must not be read as "no remote". The button going grey is that answer
     // landing, so settling on it here is what stops the presses below from
     // racing the round trip.
-    await expect(page.locator('gn-toolbar').getByRole('button', { name: /Fetch/i })).toBeDisabled();
+    await expect(page.locator('gn-toolbar .toolbar-row').getByRole('button', { name: /Fetch/i })).toBeDisabled();
   });
 
   test('all three are disabled and say why', async ({ page }) => {
@@ -168,7 +168,7 @@ test.describe('Fetch, Pull and Push with no remote configured', () => {
     // The one place these tests reach across to the toolbar: the finding was
     // precisely that the two surfaces disagreed about the same repository.
     for (const name of [/Fetch/i, /Pull/i, /Push/i]) {
-      await expect(page.locator('gn-toolbar').getByRole('button', { name })).toBeDisabled();
+      await expect(page.locator('gn-toolbar .toolbar-row').getByRole('button', { name })).toBeDisabled();
       await expect(dashboardButton(page, name)).toBeDisabled();
     }
   });
@@ -269,7 +269,7 @@ test.describe('Fetch, Pull and Push with no remote configured', () => {
       paths: [],
     });
 
-    await expect(page.locator('gn-toolbar').getByRole('button', { name: /Fetch/i })).toBeEnabled();
+    await expect(page.locator('gn-toolbar .toolbar-row').getByRole('button', { name: /Fetch/i })).toBeEnabled();
     await expect(dashboardButton(page, /Fetch/i)).toBeEnabled();
     // And the three surfaces that have no button to grey out let it through.
     await page.keyboard.press('Control+Shift+F');
@@ -1353,7 +1353,7 @@ test.describe('remotes added and removed through the Remotes dialog', () => {
   }
 
   function toolbarFetch(page: Page) {
-    return page.locator('gn-toolbar').getByRole('button', { name: /Fetch/i });
+    return page.locator('gn-toolbar .toolbar-row').getByRole('button', { name: /Fetch/i });
   }
 
   async function openRemotesDialog(page: Page): Promise<void> {

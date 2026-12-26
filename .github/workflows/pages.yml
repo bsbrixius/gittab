@@ -5,12 +5,6 @@ name: Deploy Website
 # in the repository settings; see docs/website.md.
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'site/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:

@@ -13,7 +13,7 @@ import { startCommandCapture, startCommandCaptureWithMocks, findCommand, waitFor
  * dashboard's copies are covered in remote-operations.spec.ts.
  */
 function toolbarButton(page: import('@playwright/test').Page, name: RegExp) {
-  return page.locator('gn-toolbar').getByRole('button', { name });
+  return page.locator('gn-toolbar .toolbar-row').getByRole('button', { name });
 }
 
 /**

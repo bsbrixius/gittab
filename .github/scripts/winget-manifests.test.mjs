@@ -400,7 +400,7 @@ test("publish-packages.yml submits every release from the templates, never via w
   // this exact version is already in winget-pkgs (so re-runs don't duplicate).
   assert.match(
     WORKFLOW,
-    /path="manifests\/h\/\$\{WINGET_ID\/\/\.\/\\\/\}\/\$\{VERSION\}"/,
+    /path="manifests\/g\/\$\{WINGET_ID\/\/\.\/\\\/\}\/\$\{VERSION\}"/,
   );
   const winget = WORKFLOW.slice(
     WORKFLOW.indexOf("  winget:\n"),
