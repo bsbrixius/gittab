@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy Policy — Gitnado</title>
-  <meta name="description" content="What the Gitnado desktop app stores on your machine, what it sends over the network and when, and how to remove it.">
+  <title>Privacy Policy — GitTab</title>
+  <meta name="description" content="What the GitTab desktop app stores on your machine, what it sends over the network and when, and how to remove it.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b1630">
   <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
-  <link rel="canonical" href="https://gitnado.dev/privacy/">
+  <link rel="canonical" href="https://bsbrixius.github.io/gittab/privacy/">
   <style>
     :root {
       --bg: #0b1630;
@@ -52,19 +52,19 @@
 <body>
   <header>
     <div class="wrap">
-      <a class="brand" href="/"><img src="/assets/icon-256.png" alt="" width="32" height="32"><span>Gitnado</span></a>
+      <a class="brand" href="/"><img src="/assets/icon-256.png" alt="" width="32" height="32"><span>GitTab</span></a>
     </div>
   </header>
 
   <main id="main">
     <div class="wrap">
       <h1>Privacy Policy</h1>
-      <p class="meta">Applies to the Gitnado desktop application on Windows, macOS and Linux, all versions from 1.0.0. Last updated: 14 December 2026.</p>
+      <p class="meta">Applies to the GitTab desktop application on Windows, macOS and Linux, all versions from 1.0.0. Last updated: 14 December 2026.</p>
 
       <div class="summary">
         <strong>In short</strong>
         <ul>
-          <li>Gitnado has no telemetry, analytics, crash reporting or advertising, and no Gitnado account. The project runs no server that receives your data.</li>
+          <li>GitTab has no telemetry, analytics, crash reporting or advertising, and no GitTab account. The project runs no server that receives your data.</li>
           <li>Your repositories, settings and indexes stay on your device. Integration tokens and AI API keys are kept in your operating system's credential store.</li>
           <li>Data leaves your device only when you use a feature that needs it: signing in to a Git hosting service, using a cloud AI provider you configured, pushing or fetching, downloading a local AI model, showing avatars, or checking for updates. In each case it goes straight to the service you chose, which handles it under its own privacy policy.</li>
           <li>Offline Mode blocks all of these network requests.</li>
@@ -72,15 +72,15 @@
       </div>
 
       <h2 id="who">Who we are</h2>
-      <p>Gitnado is free, open-source software (MIT License) developed by the Gitnado contributors at <a href="https://github.com/hegsie/gitnado">github.com/hegsie/gitnado</a>. The source code is public, so every statement on this page can be checked against it.</p>
-      <p>Because Gitnado sends nothing to the project, the project does not hold any personal data about you. The only exception is anything you choose to post publicly, such as a GitHub issue or discussion, which GitHub handles under its own privacy statement.</p>
+      <p>GitTab is free, open-source software (MIT License) developed by the GitTab contributors at <a href="https://github.com/bsbrixius/gittab">github.com/bsbrixius/gittab</a>. The source code is public, so every statement on this page can be checked against it.</p>
+      <p>Because GitTab sends nothing to the project, the project does not hold any personal data about you. The only exception is anything you choose to post publicly, such as a GitHub issue or discussion, which GitHub handles under its own privacy statement.</p>
 
       <h2 id="telemetry">Telemetry and diagnostics</h2>
-      <p>Gitnado contains no telemetry, usage analytics, crash reporting or advertising SDKs and sends no diagnostic data anywhere. Diagnostic output is written only to the process's standard output and error streams; Gitnado does not write log files. The in-app Output panel keeps the last 100 Git commands in memory, with credentials redacted, and is cleared when the app closes.</p>
+      <p>GitTab contains no telemetry, usage analytics, crash reporting or advertising SDKs and sends no diagnostic data anywhere. Diagnostic output is written only to the process's standard output and error streams; GitTab does not write log files. The in-app Output panel keeps the last 100 Git commands in memory, with credentials redacted, and is cleared when the app closes.</p>
 
       <h2 id="local">Data stored on your device</h2>
       <h3>Repository contents</h3>
-      <p>Gitnado reads and writes your repositories in place using Git. It does not copy them anywhere else. Some per-repository settings (branch and commit rules, Jira connection) are stored in a <code>gitnado</code> folder inside the repository's <code>.git</code> directory, which Git never commits or pushes.</p>
+      <p>GitTab reads and writes your repositories in place using Git. It does not copy them anywhere else. Some per-repository settings (branch and commit rules, Jira connection) are stored in a <code>gittab</code> folder inside the repository's <code>.git</code> directory, which Git never commits or pushes.</p>
 
       <h3>Settings and app state</h3>
       <p>Preferences, recently opened repositories (the last 10), workspaces, bookmarks, commit templates, integration account names (without tokens), AI provider settings (without keys), MCP settings and window position are stored as local files in these folders:</p>
@@ -88,29 +88,29 @@
         <table>
           <thead><tr><th>Platform</th><th>Locations</th></tr></thead>
           <tbody>
-            <tr><td>Windows</td><td><code>%APPDATA%\io.github.hegsie.gitnado</code>, <code>%LOCALAPPDATA%\io.github.hegsie.gitnado</code>, <code>%APPDATA%\gitnado</code></td></tr>
-            <tr><td>macOS</td><td><code>~/Library/Application Support/io.github.hegsie.gitnado</code>, <code>~/Library/Application Support/gitnado</code>, <code>~/Library/WebKit/io.github.hegsie.gitnado</code></td></tr>
-            <tr><td>Linux</td><td><code>~/.config/io.github.hegsie.gitnado</code>, <code>~/.local/share/io.github.hegsie.gitnado</code>, <code>~/.config/gitnado</code>, <code>~/.local/share/gitnado</code></td></tr>
+            <tr><td>Windows</td><td><code>%APPDATA%\com.gittab.desktop</code>, <code>%LOCALAPPDATA%\com.gittab.desktop</code>, <code>%APPDATA%\gittab</code></td></tr>
+            <tr><td>macOS</td><td><code>~/Library/Application Support/com.gittab.desktop</code>, <code>~/Library/Application Support/gittab</code>, <code>~/Library/WebKit/com.gittab.desktop</code></td></tr>
+            <tr><td>Linux</td><td><code>~/.config/com.gittab.desktop</code>, <code>~/.local/share/com.gittab.desktop</code>, <code>~/.config/gittab</code>, <code>~/.local/share/gittab</code></td></tr>
           </tbody>
         </table>
       </div>
 
       <h3>Search indexes and AI models</h3>
-      <p>Commit search uses an in-memory index that is rebuilt as needed. Once you have downloaded the semantic-search embedding model, Gitnado indexes each repository you open on your device: commit messages, changed file paths and code identifiers taken from the changes. It stores this as a SQLite database in the <code>embedding-indexes</code> folder of the app data directory above. Local AI models you download are stored in its <code>models</code> folder. Neither is uploaded.</p>
+      <p>Commit search uses an in-memory index that is rebuilt as needed. Once you have downloaded the semantic-search embedding model, GitTab indexes each repository you open on your device: commit messages, changed file paths and code identifiers taken from the changes. It stores this as a SQLite database in the <code>embedding-indexes</code> folder of the app data directory above. Local AI models you download are stored in its <code>models</code> folder. Neither is uploaded.</p>
 
       <h3>AI activity ledger</h3>
-      <p>So you can see what was sent to an AI provider, Gitnado keeps a ledger of recent AI requests in memory (at most 200 entries, each with a 300-character preview in which detected secrets are redacted). It is never written to disk, you can clear it at any time, and it is discarded when the app closes.</p>
+      <p>So you can see what was sent to an AI provider, GitTab keeps a ledger of recent AI requests in memory (at most 200 entries, each with a 300-character preview in which detected secrets are redacted). It is never written to disk, you can clear it at any time, and it is discarded when the app closes.</p>
 
       <h2 id="credentials">Credentials, tokens and API keys</h2>
       <ul>
         <li><strong>Git hosting integrations</strong> (GitHub, GitLab, Azure DevOps, Bitbucket): OAuth tokens and personal access tokens are stored in your operating system's credential store: Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux (GNOME Keyring or KWallet). Git HTTPS credentials and AI provider API keys are stored the same way.</li>
-        <li><strong>Jira:</strong> the Jira API token is currently stored in plain text, together with the site URL and email address, in <code>.git/gitnado/jira.json</code> inside the repository it was configured for. It is not committed or pushed, but anyone who can read that folder can read the token.</li>
-        <li><strong>Local MCP server:</strong> the access token for Gitnado's own MCP server is stored in plain text in <code>mcp_config.json</code> in the settings folder. Tokens issued to individual MCP clients are stored only as SHA-256 hashes.</li>
+        <li><strong>Jira:</strong> the Jira API token is currently stored in plain text, together with the site URL and email address, in <code>.git/gittab/jira.json</code> inside the repository it was configured for. It is not committed or pushed, but anyone who can read that folder can read the token.</li>
+        <li><strong>Local MCP server:</strong> the access token for GitTab's own MCP server is stored in plain text in <code>mcp_config.json</code> in the settings folder. Tokens issued to individual MCP clients are stored only as SHA-256 hashes.</li>
       </ul>
-      <p>Credentials are sent only to the service they belong to, over HTTPS. They are never sent to the Gitnado project.</p>
+      <p>Credentials are sent only to the service they belong to, over HTTPS. They are never sent to the GitTab project.</p>
 
       <h2 id="network">Network requests</h2>
-      <p>Gitnado connects to the network only for the features below. Each request goes directly from your device to the service shown; nothing passes through a Gitnado server.</p>
+      <p>GitTab connects to the network only for the features below. Each request goes directly from your device to the service shown; nothing passes through a GitTab server.</p>
       <div class="table-scroll">
         <table>
           <thead><tr><th>Feature</th><th>Destination</th><th>What is sent</th><th>When</th></tr></thead>
@@ -120,7 +120,7 @@
             <tr><td>Cloud AI</td><td>The provider you choose: OpenAI, Anthropic, Google Gemini, GitHub Models / Copilot, or a custom endpoint</td><td>The text for the task you request (see <a href="#ai">AI features</a>) and your API key</td><td>Only when you select that provider and run an AI action</td></tr>
             <tr><td>AI and search model downloads</td><td><code>huggingface.co</code></td><td>A standard file download request</td><td>Only when you choose to download a model</td></tr>
             <tr><td>Commit author avatars</td><td><code>www.gravatar.com</code></td><td>An MD5 hash of each commit author's email address (Gravatar)</td><td>Only if you turn on "Show Avatars" (off by default)</td></tr>
-            <tr><td>Update check</td><td><code>github.com</code> (Gitnado's GitHub releases)</td><td>A request for the latest release manifest; no identifier is added</td><td>30 seconds after launch, then every 24 hours; skipped in Offline Mode</td></tr>
+            <tr><td>Update check</td><td><code>github.com</code> (GitTab's GitHub releases)</td><td>A request for the latest release manifest; no identifier is added</td><td>30 seconds after launch, then every 24 hours; skipped in Offline Mode</td></tr>
           </tbody>
         </table>
       </div>
@@ -134,10 +134,10 @@
         <li><strong>A local server</strong> such as Ollama or LM Studio on <code>localhost</code>. Data stays on your machine unless you point it at a remote host.</li>
         <li><strong>A cloud provider</strong> with your own API key: OpenAI, Anthropic, Google Gemini, GitHub Models / Copilot, or a custom endpoint. Your request goes directly to that provider, which acts as the processor for it under its own terms and privacy policy.</li>
       </ul>
-      <p>What is sent depends on the action you run. Generating a commit message sends the staged diff. Other actions send the merge conflict, the staged changes for a review, reflog entries, or the commits and changes needed for a pull request description or changelog. If you configured external MCP servers as context sources, their output is added to the prompt. This text can include source code and anything else in those changes. Gitnado's secret scanner warns about likely secrets, but it does not remove them from the prompt, so review staged changes before using a cloud provider. Nothing is sent to an AI provider until you run an action.</p>
+      <p>What is sent depends on the action you run. Generating a commit message sends the staged diff. Other actions send the merge conflict, the staged changes for a review, reflog entries, or the commits and changes needed for a pull request description or changelog. If you configured external MCP servers as context sources, their output is added to the prompt. This text can include source code and anything else in those changes. GitTab's secret scanner warns about likely secrets, but it does not remove them from the prompt, so review staged changes before using a cloud provider. Nothing is sent to an AI provider until you run an action.</p>
 
       <h2 id="mcp">MCP server</h2>
-      <p>Gitnado can run a Model Context Protocol server so AI tools on your own computer can query your repositories. It is off by default. When you turn it on, it listens only on <code>127.0.0.1</code> (port 3001 by default), so it cannot be reached from other machines. Every request must carry an access token. It gives read access to commit history, branches, status, diffs, blame and search for the repositories open in Gitnado. Staging, committing and creating branches through it each need your confirmation in the app. Gitnado does not send this data anywhere; it is returned only to the local client that asked for it. What that client does with it is governed by that client.</p>
+      <p>GitTab can run a Model Context Protocol server so AI tools on your own computer can query your repositories. It is off by default. When you turn it on, it listens only on <code>127.0.0.1</code> (port 3001 by default), so it cannot be reached from other machines. Every request must carry an access token. It gives read access to commit history, branches, status, diffs, blame and search for the repositories open in GitTab. Staging, committing and creating branches through it each need your confirmation in the app. GitTab does not send this data anywhere; it is returned only to the local client that asked for it. What that client does with it is governed by that client.</p>
 
       <h2 id="retention">Retention and deletion</h2>
       <p>Data is kept on your device until you delete it. The project holds no copy, so there is nothing for us to delete or export on request.</p>
@@ -145,25 +145,25 @@
         <li><strong>Accounts and tokens:</strong> deleting an integration account in Settings removes its record and its token from the credential store. Removing the Jira configuration deletes <code>jira.json</code>.</li>
         <li><strong>AI:</strong> remove an API key in AI settings, delete downloaded models from the model manager, and clear the activity ledger at any time.</li>
         <li><strong>Settings:</strong> "Reset to defaults" restores default preferences.</li>
-        <li><strong>Everything:</strong> uninstalling Gitnado removes the program but may leave your data behind. To remove it all, delete the folders listed under <a href="#local">Data stored on your device</a>, the <code>.git/gitnado</code> folder in each repository you opened, and the credential-store entries named <code>gitnado-integrations</code>, <code>gitnado-ai</code> and <code>gitnado-git</code>.</li>
+        <li><strong>Everything:</strong> uninstalling GitTab removes the program but may leave your data behind. To remove it all, delete the folders listed under <a href="#local">Data stored on your device</a>, the <code>.git/gittab</code> folder in each repository you opened, and the credential-store entries named <code>gittab-integrations</code>, <code>gittab-ai</code> and <code>gittab-git</code>.</li>
       </ul>
 
       <h2 id="children">Children</h2>
-      <p>Gitnado is a developer tool and collects no personal data from anyone, including children.</p>
+      <p>GitTab is a developer tool and collects no personal data from anyone, including children.</p>
 
       <h2 id="changes">Changes to this policy</h2>
-      <p>If a release changes what Gitnado stores or sends, this page will be updated at the same address and the date at the top will change. The full history of this page is public in the <a href="https://github.com/hegsie/gitnado/commits/main/site/privacy/index.html">project repository</a>.</p>
+      <p>If a release changes what GitTab stores or sends, this page will be updated at the same address and the date at the top will change. The full history of this page is public in the <a href="https://github.com/bsbrixius/gittab/commits/main/site/privacy/index.html">project repository</a>.</p>
 
       <h2 id="contact">Contact</h2>
-      <p>Questions about this policy can be asked in <a href="https://github.com/hegsie/gitnado/discussions">GitHub Discussions</a> or raised as an <a href="https://github.com/hegsie/gitnado/issues">issue</a>. Please report security problems privately through <a href="https://github.com/hegsie/gitnado/security/advisories/new">GitHub Security Advisories</a>.</p>
+      <p>Questions about this policy can be raised as a <a href="https://github.com/bsbrixius/gittab/issues">GitHub issue</a>. Please report security problems privately through <a href="https://github.com/bsbrixius/gittab/security/advisories/new">GitHub Security Advisories</a>.</p>
     </div>
   </main>
 
   <footer>
     <div class="wrap">
       <a href="/">Home</a>
-      <a href="https://github.com/hegsie/gitnado">GitHub</a>
-      <a href="https://github.com/hegsie/gitnado/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/bsbrixius/gittab">GitHub</a>
+      <a href="https://github.com/bsbrixius/gittab/blob/main/LICENSE">MIT License</a>
     </div>
   </footer>
 </body>

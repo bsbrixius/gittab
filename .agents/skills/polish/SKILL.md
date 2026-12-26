@@ -1,14 +1,14 @@
 ---
 name: polish
 description: >-
-  Use this skill when the user asks to audit and polish a Gitnado feature area,
+  Use this skill when the user asks to audit and polish a GitTab feature area,
   dialog, or component path for UX polish, dialog flow issues, visual/design
   defects, entry-point parity, and seam bugs.
 ---
 
 # Polish & UX Audit
 
-Audit the target Gitnado feature area, dialog, path, or `recent` churn for bugs, broken user/dialog flows, and UX/design polish defects that a user would actually hit.
+Audit the target GitTab feature area, dialog, path, or `recent` churn for bugs, broken user/dialog flows, and UX/design polish defects that a user would actually hit.
 
 Four classes of defect are in scope, weighted equally:
 

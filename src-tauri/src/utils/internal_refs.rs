@@ -1,19 +1,19 @@
-//! Refs Gitnado keeps for itself.
+//! Refs GitTab keeps for itself.
 //!
-//! Agent checkpoints (and future bookkeeping) live under `refs/gitnado/` so
+//! Agent checkpoints (and future bookkeeping) live under `refs/gittab/` so
 //! git's garbage collector keeps their objects alive. They are not branches,
 //! tags or anything the user created, so every place that enumerates "all
 //! refs" for display or history walking must skip them — otherwise each
 //! checkpoint would appear as a dangling commit in the graph and as a ref
 //! label in the sidebar.
 
-/// Namespace for Gitnado's internal refs.
+/// Namespace for GitTab's internal refs.
 pub const INTERNAL_REF_PREFIX: &str = "refs/gittab/";
 /// GitTab's notes refs. `git notes` refuses to write outside refs/notes/,
 /// so these cannot live under [`INTERNAL_REF_PREFIX`].
 pub const INTERNAL_NOTES_PREFIX: &str = "refs/notes/gittab/";
 
-/// True for refs Gitnado owns and never shows the user.
+/// True for refs GitTab owns and never shows the user.
 pub fn is_internal_ref(name: &str) -> bool {
     name.starts_with(INTERNAL_REF_PREFIX) || name.starts_with(INTERNAL_NOTES_PREFIX)
 }

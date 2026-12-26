@@ -2,14 +2,14 @@
 name: bug-hunt
 description: >-
   Use this skill when the user asks to hunt for bugs, audit a feature area, or
-  find bad implementations and incoherent UX across existing Gitnado code (not
+  find bad implementations and incoherent UX across existing GitTab code (not
   diff-scoped). Supports a feature area name (e.g. "stash", "rebase"), a file or
   directory path, or "recent" churn.
 ---
 
 # Bug Hunt
 
-Hunt for **real defects a user would actually hit** in Gitnado. This is not a diff review — audit a *feature area as it exists today*, including code nobody has touched in months.
+Hunt for **real defects a user would actually hit** in GitTab. This is not a diff review — audit a *feature area as it exists today*, including code nobody has touched in months.
 
 Three classes of defect are in scope, weighted equally:
 

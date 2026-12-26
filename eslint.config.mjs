@@ -37,9 +37,9 @@ export default tseslint.config(
     // Every component, not just dialogs: gn-toolbar owns a document capture
     // Escape handler that stopPropagation()s, and sat outside the old glob.
     files: ['src/components/**/*.ts'],
-    plugins: { gitnado: { rules: { 'overlay-stack-membership': overlayStackMembership } } },
+    plugins: { gittab: { rules: { 'overlay-stack-membership': overlayStackMembership } } },
     rules: {
-      'gitnado/overlay-stack-membership': 'error',
+      'gittab/overlay-stack-membership': 'error',
     },
   },
   {

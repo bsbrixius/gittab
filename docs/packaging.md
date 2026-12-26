@@ -1,7 +1,7 @@
 # Package Manager Distribution
 
 GitTab is delivered through package managers in addition to the direct
-downloads on the [Releases](https://github.com/hegsie/gitnado/releases) page.
+downloads on the [Releases](https://github.com/bsbrixius/gittab/releases) page.
 The [`publish-packages.yml`](../.github/workflows/publish-packages.yml)
 workflow runs automatically whenever a release is published (moved out of
 draft) and pushes the new version to each channel. It can also be re-run
@@ -11,9 +11,9 @@ manually from the Actions tab (workflow dispatch) with a release tag such as
 | Channel | Platform | Automation | One-time setup required |
 |---------|----------|------------|-------------------------|
 | winget | Windows | PR against `microsoft/winget-pkgs` via Komac | `WINGET_TOKEN` secret, fork of winget-pkgs |
-| Homebrew | macOS (Apple Silicon) | Push to `gittab/homebrew-gittab` tap | Tap repository, `HOMEBREW_TAP_TOKEN` secret |
+| Homebrew | macOS (Apple Silicon) | Push to `bsbrixius/homebrew-gittab` tap | Tap repository, `HOMEBREW_TAP_TOKEN` secret |
 | Scoop | Windows | Commit to `packaging/scoop/gittab.json` on `main` | None |
-| AUR | Arch Linux | Community-maintained (`gitnado-bin`) | — |
+| AUR | Arch Linux | Community-maintained (`gittab-bin`) | — |
 
 Jobs whose secret is missing are skipped, not failed, so the workflow works
 before every channel is set up.
@@ -28,7 +28,7 @@ from the templates in this repository. Package identifier: `GitTab.GitTab`.
 One-time setup:
 
 1. Fork [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) under
-   the `hegsie` account (Komac pushes manifest branches to this fork).
+   the `bsbrixius` account (Komac pushes manifest branches to this fork).
 2. Create a **classic** personal access token with the `public_repo` and
    `workflow` scopes and add it as the `WINGET_TOKEN` repository secret.
    `workflow` is needed because syncing the fork merges upstream commits that
@@ -61,7 +61,7 @@ Users install with `winget install GitTab.GitTab`.
 
 New-package PRs go through winget-pkgs moderation and typically take a few
 days. The installer manifest declares `Microsoft.VCRedist.2015+.x64` and
-`Microsoft.EdgeWebView2Runtime` as package dependencies: `gitnado.exe`
+`Microsoft.EdgeWebView2Runtime` as package dependencies: `gittab.exe`
 imports `MSVCP140.dll`, which only ships with the VC++ redistributable, so
 without it the app exits with `STATUS_DLL_NOT_FOUND` on a clean Windows
 install (this is what the winget validation sandbox hit on the first
@@ -78,36 +78,36 @@ script and submit them by hand: `node .github/scripts/winget-manifests.mjs
 --version <v> --exe <exe> --msi <msi> --msi-analysis <komac analyze output>
 --release-date <YYYY-MM-DD> --out winget`, then `komac submit winget/manifests/g/GitTab/GitTab/<v>`
 (or `wingetcreate submit` on Windows). The templates pin the NSIS
-`ProductCode` (`Gitnado`, the uninstall registry key Tauri writes) and the
+`ProductCode` (`GitTab`, the uninstall registry key Tauri writes) and the
 WiX `UpgradeCode` from `tauri.conf.json`; update them together if either
 changes.
 
 ## Homebrew
 
 The `homebrew` job downloads the release DMG, computes its SHA-256, renders
-[`packaging/homebrew/gitnado.rb.template`](../packaging/homebrew/gitnado.rb.template)
-and pushes the result to `Casks/gitnado.rb` in the
-`gittab/homebrew-gittab` tap. Only Apple Silicon is published because CI
+[`packaging/homebrew/gittab.rb.template`](../packaging/homebrew/gittab.rb.template)
+and pushes the result to `Casks/gittab.rb` in the
+`bsbrixius/homebrew-gittab` tap. Only Apple Silicon is published because CI
 builds `aarch64-apple-darwin` only; the cask declares `depends_on arch: :arm64`.
 
 One-time setup:
 
-1. Create a public repository named `homebrew-gitnado` under the `hegsie`
+1. Create a public repository named `homebrew-gittab` under the `bsbrixius`
    account (an empty repository with a README is enough; the workflow creates
-   `Casks/gitnado.rb`).
+   `Casks/gittab.rb`).
 2. Create a personal access token with write access to that repository
    (fine-grained with Contents read/write, or classic with `repo`) and add it
-   as the `HOMEBREW_TAP_TOKEN` repository secret in the Gitnado repository.
+   as the `HOMEBREW_TAP_TOKEN` repository secret in the GitTab repository.
 
-Users install with `brew install --cask hegsie/gitnado/gitnado`.
+Users install with `brew install --cask bsbrixius/gittab/gittab`.
 
 ## Scoop
 
 [`packaging/scoop/gittab.json`](../packaging/scoop/gittab.json) is a
 Scoop manifest that installs the MSI by extraction (`extract_dir:
-"PFiles/Gitnado"`), the same pattern the Scoop Extras bucket uses for other
+"PFiles/GitTab"`), the same pattern the Scoop Extras bucket uses for other
 Tauri apps. The `scoop` job updates its version, URL, and hash on each release
-and commits to `main` with `[skip ci]`. Until the first Gitnado release runs
+and commits to `main` with `[skip ci]`. Until the first GitTab release runs
 that job the manifest points at the upcoming version and carries no `hash`
 (Scoop installs with a warning); the workflow fills it in. No secret is needed — the default
 `GITHUB_TOKEN` has `contents: write`. If branch protection on `main` blocks
@@ -117,7 +117,7 @@ PAT.
 Users install with:
 
 ```powershell
-scoop install https://raw.githubusercontent.com/hegsie/gitnado/main/packaging/scoop/gittab.json
+scoop install https://raw.githubusercontent.com/bsbrixius/gittab/main/packaging/scoop/gittab.json
 ```
 
 Because Scoop extracts the MSI rather than running it, the WebView2 runtime
@@ -141,9 +141,9 @@ release ever needs different binaries, cut a new version instead.
 The manifests and workflow depend on the Tauri bundle asset names staying
 stable:
 
-- `Gitnado_<version>_x64-setup.exe` (NSIS)
-- `Gitnado_<version>_x64_en-US.msi` (WiX)
-- `Gitnado_<version>_aarch64.dmg` (macOS)
+- `GitTab_<version>_x64-setup.exe` (NSIS)
+- `GitTab_<version>_x64_en-US.msi` (WiX)
+- `GitTab_<version>_aarch64.dmg` (macOS)
 
 If `productName`, bundle targets, or the Windows installer language in
 `src-tauri/tauri.conf.json` change, update `publish-packages.yml`, the Scoop

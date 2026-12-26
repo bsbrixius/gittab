@@ -1,13 +1,13 @@
 # Rendered by .github/workflows/publish-packages.yml on each release and
-# pushed to the gittab/homebrew-gittab tap as Casks/gittab.rb.
+# pushed to the bsbrixius/homebrew-gittab tap as Casks/gittab.rb.
 cask "gittab" do
   version "__VERSION__"
   sha256 "__SHA256__"
 
-  url "https://github.com/gittab/gittab/releases/download/v#{version}/GitTab_#{version}_aarch64.dmg"
+  url "https://github.com/bsbrixius/gittab/releases/download/v#{version}/GitTab_#{version}_aarch64.dmg"
   name "GitTab"
   desc "Fast, privacy-first Git GUI client"
-  homepage "https://github.com/gittab/gittab"
+  homepage "https://github.com/bsbrixius/gittab"
 
   livecheck do
     url :url

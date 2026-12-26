@@ -26,7 +26,7 @@
  *   src-tauri/icons/icon.icns                                    macOS
  *   site/assets/{favicon-64,icon-256,icon-512}.png               website
  *   src/assets/mascot/gittab-400.png                             welcome screen
- * The Android and iOS sets are left to `tauri icon`; Gitnado ships no mobile
+ * The Android and iOS sets are left to `tauri icon`; GitTab ships no mobile
  * build and those hosts composite their own shape.
  *
  * Run `node scripts/build-icons.mjs` after changing the master or any

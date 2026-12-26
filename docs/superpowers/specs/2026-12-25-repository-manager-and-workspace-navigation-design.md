@@ -44,7 +44,7 @@ Make discovering, opening, switching, and syncing repositories across multi-repo
   - Never silently lose a repo added via `Ctrl+T` when switching workspaces and coming back.
   - Never duplicate batch Fetch/Pull safety logic (ref locks, remote-availability checks, network gate refusals, conflict reporting) between `gn-workspace-bar` and `gn-workspace-manager-dialog`.
   - Never intercept `Ctrl+W` inside the embedded terminal (`gn-terminal-panel`) or close a tab behind an open modal.
-  - Never bypass `overlay-stack.ts` (`pushOverlay`, `removeOverlay`, `isTopOverlay`), which ESLint (`gitnado/overlay-stack-membership`) enforces.
+  - Never bypass `overlay-stack.ts` (`pushOverlay`, `removeOverlay`, `isTopOverlay`), which ESLint (`gittab/overlay-stack-membership`) enforces.
 
 ## Constraints
 

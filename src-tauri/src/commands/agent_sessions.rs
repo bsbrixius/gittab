@@ -2,14 +2,14 @@
 //!
 //! Detects terminal coding agents — Claude Code, Codex CLI, Copilot CLI,
 //! Gemini CLI, Aider and friends — whose working directory is inside an open
-//! repository or any of its worktrees, so Gitnado can show what each one is
+//! repository or any of its worktrees, so GitTab can show what each one is
 //! doing.
 //!
 //! Detection is purely local: one snapshot of the process table (name, command
 //! line, working directory, start time). Nothing is sent anywhere.
 //!
 //! Turn state comes from the agent hooks bridge when it is installed in that
-//! worktree (`<gitdir>/gitnado/turn-*` exists while a turn runs). Without the
+//! worktree (`<gitdir>/gittab/turn-*` exists while a turn runs). Without the
 //! bridge a live process is reported as `running`, because nothing else can
 //! tell "thinking" from "waiting for you".
 

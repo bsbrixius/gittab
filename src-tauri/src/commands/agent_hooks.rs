@@ -8,14 +8,14 @@
 //!   `after`. Both hooks are matcher-free turn boundaries; `PostToolUse` on
 //!   Edit/Write would miss files changed by shell commands.
 //! - The script lives in the repository's git dir, so it is never committed,
-//!   and talks to git directly — checkpoints are taken even while Gitnado is
+//!   and talks to git directly — checkpoints are taken even while GitTab is
 //!   closed.
 //! - It can never block the agent: every path exits 0 and prints nothing
 //!   (stdout from a UserPromptSubmit hook would be injected into the prompt).
 //! - Hooks go into `.claude/settings.local.json` (personal, not shared). Other
 //!   hooks in that file are preserved, and the file is git-ignored through
 //!   `.git/info/exclude` when nothing already ignores it.
-//! - The script is installed once, then runs without Gitnado. So that a fix to
+//! - The script is installed once, then runs without GitTab. So that a fix to
 //!   it reaches existing installs, opening the repository (or the Checkpoints
 //!   dialog) replaces a script that is byte-for-byte a previous release —
 //!   never one the user has edited, and never one that is not installed.
@@ -28,7 +28,7 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use tauri::command;
 
-use crate::error::{GitnadoError, Result};
+use crate::error::{GitTabError, Result};
 
 /// Name of the managed script; also the marker identifying our hook entries.
 const SCRIPT_NAME: &str = "agent-checkpoint.sh";
@@ -177,14 +177,14 @@ fn open(path: &str) -> Result<Repository> {
 fn workdir(repo: &Repository) -> Result<PathBuf> {
     repo.workdir()
         .map(Path::to_path_buf)
-        .ok_or_else(|| GitnadoError::OperationFailed("Agent hooks need a working tree".to_string()))
+        .ok_or_else(|| GitTabError::OperationFailed("Agent hooks need a working tree".to_string()))
 }
 
 fn script_path(repo: &Repository) -> PathBuf {
     repo.path().join(SCRIPT_DIR).join(SCRIPT_NAME)
 }
 
-/// SHA-256 of every script a previous Gitnado release installed. A script on
+/// SHA-256 of every script a previous GitTab release installed. A script on
 /// disk matching one is ours and unedited, so it may be replaced; anything
 /// else is the user's and is left alone. Append the outgoing hash whenever
 /// SCRIPT changes:
@@ -280,7 +280,7 @@ fn read_settings(path: &Path) -> Result<Map<String, Value>> {
         Ok(text) if text.trim().is_empty() => Ok(Map::new()),
         Ok(text) => match serde_json::from_str::<Value>(&text) {
             Ok(Value::Object(map)) => Ok(map),
-            _ => Err(GitnadoError::OperationFailed(format!(
+            _ => Err(GitTabError::OperationFailed(format!(
                 "{} is not a valid JSON object — fix or remove it, then try again",
                 path.display()
             ))),
@@ -368,7 +368,7 @@ pub fn install_in(repo: &Repository) -> Result<AgentHooksStatus> {
         .entry("hooks")
         .or_insert_with(|| Value::Object(Map::new()));
     let Value::Object(hooks) = hooks else {
-        return Err(GitnadoError::OperationFailed(format!(
+        return Err(GitTabError::OperationFailed(format!(
             "\"hooks\" in {} is not an object",
             settings_file.display()
         )));
@@ -378,7 +378,7 @@ pub fn install_in(repo: &Repository) -> Result<AgentHooksStatus> {
             .entry(event)
             .or_insert_with(|| Value::Array(Vec::new()));
         let Value::Array(groups) = groups else {
-            return Err(GitnadoError::OperationFailed(format!(
+            return Err(GitTabError::OperationFailed(format!(
                 "\"hooks.{event}\" in {} is not a list",
                 settings_file.display()
             )));
@@ -801,7 +801,7 @@ mod tests {
         let t = TestRepo::with_initial_commit();
         let repo = t.repo();
         let script = script_path(&repo);
-        let legacy = "#!/bin/sh\n# Managed by Gitnado: an older release\nexit 0\n";
+        let legacy = "#!/bin/sh\n# Managed by GitTab: an older release\nexit 0\n";
         let known = sha256_hex(legacy.as_bytes());
 
         // Not installed: nothing is created.

@@ -148,11 +148,11 @@ test("renderManifests produces the three winget manifests with no placeholders l
   assert.equal(topLevel(installer, "ReleaseDate"), "2026-09-09");
   assert.match(
     installer,
-    /InstallerUrl: https:\/\/github\.com\/gittab\/gittab\/releases\/download\/v0\.9\.0\/GitTab_0\.9\.0_x64-setup\.exe\n\s+InstallerSha256: EA96669AD6BDD13051E06502D0D401E3E9891E6AF9637347CC5D7A19F6CE72C1/,
+    /InstallerUrl: https:\/\/github\.com\/bsbrixius\/gittab\/releases\/download\/v0\.9\.0\/GitTab_0\.9\.0_x64-setup\.exe\n\s+InstallerSha256: EA96669AD6BDD13051E06502D0D401E3E9891E6AF9637347CC5D7A19F6CE72C1/,
   );
   assert.match(
     installer,
-    /InstallerUrl: https:\/\/github\.com\/gittab\/gittab\/releases\/download\/v0\.9\.0\/GitTab_0\.9\.0_x64_en-US\.msi\n\s+InstallerSha256: 4A913B86EE3028DD3E69EC61B8FE8640B296A267FEB46011E7B1809392542AE5/,
+    /InstallerUrl: https:\/\/github\.com\/bsbrixius\/gittab\/releases\/download\/v0\.9\.0\/GitTab_0\.9\.0_x64_en-US\.msi\n\s+InstallerSha256: 4A913B86EE3028DD3E69EC61B8FE8640B296A267FEB46011E7B1809392542AE5/,
   );
   // The MSI ProductCode changes every build; the UpgradeCode is pinned in
   // tauri.conf.json so MSI upgrades replace the previous install.
@@ -191,10 +191,10 @@ test("renderManifests produces the three winget manifests with no placeholders l
   assert.equal(topLevel(locale, "PackageLocale"), "en-US");
   assert.equal(topLevel(locale, "Moniker"), "gittab");
   // Required by winget-pkgs policy 1.5.1 (winget-pkgs#460809).
-  assert.equal(topLevel(locale, "PrivacyUrl"), "https://github.com/gittab/gittab#privacy");
+  assert.equal(topLevel(locale, "PrivacyUrl"), "https://github.com/bsbrixius/gittab#privacy");
   assert.equal(
     topLevel(locale, "ReleaseNotesUrl"),
-    "https://github.com/gittab/gittab/releases/tag/v0.9.0",
+    "https://github.com/bsbrixius/gittab/releases/tag/v0.9.0",
   );
 
   const version = manifests["GitTab.GitTab.yaml"];

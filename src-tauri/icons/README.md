@@ -12,7 +12,7 @@ npm run test:contract    # rebuilds and checks the committed files match
 
 Do not run `tauri icon` over this directory: it resizes and nothing more,
 and the contract test will fail on every file it touches. The `android/` and
-`ios/` sets are the exception — Gitnado ships no mobile build, they are left
+`ios/` sets are the exception — GitTab ships no mobile build, they are left
 as `tauri icon` made them, and the build does not touch them.
 
 ## What the build does that a plain resize does not

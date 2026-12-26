@@ -78,7 +78,7 @@ fn str_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
         .ok_or_else(|| format!("Missing required argument: {key}"))
 }
 
-fn err_string(e: crate::error::GitnadoError) -> String {
+fn err_string(e: crate::error::GitTabError) -> String {
     e.to_string()
 }
 

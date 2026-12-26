@@ -6,7 +6,7 @@
 
 **Architecture:** Dedicated Zustand persistence store (`repository-manager.store.ts`) paired with two new Lit modal overlays (`gn-repository-manager-dialog.ts` and `gn-workspace-switcher.ts`) registered as `repoScoped: false` in `dialog.store.ts`. Batch Fetch/Pull All is extracted into `workspace.service.ts` with shared in-flight locking in `workspace.store.ts` so `gn-workspace-bar.ts` and `gn-workspace-manager-dialog.ts` share one safety-hardened implementation. Per-workspace closed-tab history lives in `repository.store.ts`, and all 8 new shortcuts register in `keyboard.service.ts` and wire through `app-shell.ts`.
 
-**Tech Stack:** TypeScript 6.0+, Lit 3.3+, Zustand 5.1+, Tauri 2.0 IPC (`scan_for_repositories`, `cancel_repository_scan`, `validate_workspace_repositories`, `add_repository_to_workspace`), Web Test Runner + `@open-wc/testing`, ESLint 10 (`gitnado/overlay-stack-membership`).
+**Tech Stack:** TypeScript 6.0+, Lit 3.3+, Zustand 5.1+, Tauri 2.0 IPC (`scan_for_repositories`, `cancel_repository_scan`, `validate_workspace_repositories`, `add_repository_to_workspace`), Web Test Runner + `@open-wc/testing`, ESLint 10 (`gittab/overlay-stack-membership`).
 
 **Spec:** `docs/superpowers/specs/2026-12-25-repository-manager-and-workspace-navigation-design.md`
 
@@ -209,7 +209,7 @@
 
 - [ ] **Step 3: Implement `src/components/dialogs/gn-repository-manager-dialog.ts`**
   - Implement modal overlay matching GitTab's palette/dialog styling (`sharedStyles`), overlay-stack membership (`pushOverlay`/`removeOverlay`/`isTopOverlay`), focus capture & restore, root chips (`×` remove), `+ Add Folder`, Depth `<select>` (`1..8`), `Rescan`/`Cancel`, live progress + truncation notice, subfolder grouping, fuzzy filtering, keyboard navigation, and active-workspace persistence on selection.
-  - Ensure `eslint` rule `gitnado/overlay-stack-membership` passes cleanly.
+  - Ensure `eslint` rule `gittab/overlay-stack-membership` passes cleanly.
 
 - [ ] **Step 4: Run tests to verify they pass**
   - Run: `npx web-test-runner src/components/dialogs/__tests__/gn-repository-manager-dialog.test.ts`
@@ -286,7 +286,7 @@
 
 - [ ] **Step 3: Wire `dialog.store.ts`, `stores/index.ts`, `dialogs/index.ts`, `gn-toolbar.ts`, and `app-shell.ts`**
   - Add `repositoryManager` and `workspaceSwitcher` (`repoScoped: false`) to `DIALOG_REGISTRY` in `src/stores/dialog.store.ts`.
-  - Export `repositoryManagerStore` from `src/stores/index.ts` (and attach to `__GITNADO_STORES__` in dev mode) and export `GnRepositoryManagerDialog`, `GnWorkspaceSwitcher` from `src/components/dialogs/index.ts`.
+  - Export `repositoryManagerStore` from `src/stores/index.ts` (and attach to `__GITTAB_STORES__` in dev mode) and export `GnRepositoryManagerDialog`, `GnWorkspaceSwitcher` from `src/components/dialogs/index.ts`.
   - Add the Repository Manager button in `src/components/toolbar/gn-toolbar.ts` `.menu-buttons` (`title="Repository Manager (Ctrl+T)"`, `aria-label="Repository Manager"`).
   - In `src/app-shell.ts`:
     - Import `./components/dialogs/gn-repository-manager-dialog.ts` and `./components/dialogs/gn-workspace-switcher.ts`.
@@ -297,4 +297,4 @@
 
 - [ ] **Step 4: Run full verification gate**
   - Run: `npm run lint && npm run typecheck && npm test`
-  - Expected: 0 lint errors (including `gitnado/overlay-stack-membership`), 0 typecheck errors, all contract tests (including `menu-contract.test.mjs` and `ipc-contract.test.mjs`) and Web Test Runner suites PASS.
+  - Expected: 0 lint errors (including `gittab/overlay-stack-membership`), 0 typecheck errors, all contract tests (including `menu-contract.test.mjs` and `ipc-contract.test.mjs`) and Web Test Runner suites PASS.

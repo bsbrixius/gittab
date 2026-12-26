@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::error::{GitnadoError, Result};
+use crate::error::{GitTabError, Result};
 
 /// Directory name under the platform config/data roots and inside a git dir.
 pub const APP_DIR_NAME: &str = "gittab";
@@ -14,38 +14,37 @@ pub const APP_DIR_NAME: &str = "gittab";
 /// The bundle identifier the app ships with.
 pub const APP_IDENTIFIER: &str = "com.gittab.desktop";
 
-/// `base/gitnado`. Does not create the directory.
+/// `base/gittab`. Does not create the directory.
 pub fn app_subdir(base: &Path) -> PathBuf {
     base.join(APP_DIR_NAME)
 }
 
-/// The app's private directory inside a repository's git dir (`<gitdir>/gitnado`).
+/// The app's private directory inside a repository's git dir (`<gitdir>/gittab`).
 /// Pass the *common* dir for state that should be shared by every worktree of
 /// the repository. Does not create the directory.
 pub fn repo_dir(git_dir: &Path) -> PathBuf {
     app_subdir(git_dir)
 }
 
-/// The user-level config directory (`<config root>/gitnado`), created if missing.
+/// The user-level config directory (`<config root>/gittab`), created if missing.
 pub fn config_dir() -> Result<PathBuf> {
     let root = dirs::config_dir().ok_or_else(|| {
-        GitnadoError::OperationFailed("Could not find config directory".to_string())
+        GitTabError::OperationFailed("Could not find config directory".to_string())
     })?;
     ensure_app_subdir(&root, "config")
 }
 
-/// The user-level data directory (`<data root>/gitnado`), created if missing.
+/// The user-level data directory (`<data root>/gittab`), created if missing.
 pub fn data_dir() -> Result<PathBuf> {
-    let root = dirs::data_dir().ok_or_else(|| {
-        GitnadoError::OperationFailed("Could not find data directory".to_string())
-    })?;
+    let root = dirs::data_dir()
+        .ok_or_else(|| GitTabError::OperationFailed("Could not find data directory".to_string()))?;
     ensure_app_subdir(&root, "app")
 }
 
 fn ensure_app_subdir(root: &Path, what: &str) -> Result<PathBuf> {
     let dir = app_subdir(root);
     std::fs::create_dir_all(&dir).map_err(|e| {
-        GitnadoError::OperationFailed(format!("Failed to create {} directory: {}", what, e))
+        GitTabError::OperationFailed(format!("Failed to create {} directory: {}", what, e))
     })?;
     Ok(dir)
 }

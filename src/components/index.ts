@@ -1,6 +1,6 @@
 /**
  * Component exports
- * All Gitnado web components are registered here
+ * All GitTab web components are registered here
  */
 
 // Common components

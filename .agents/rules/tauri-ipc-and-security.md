@@ -1,5 +1,5 @@
 ---
-description: Critical TS-to-Rust Tauri IPC naming conventions, command registration steps, security guardrails, and documented false positives for Gitnado.
+description: Critical TS-to-Rust Tauri IPC naming conventions, command registration steps, security guardrails, and documented false positives for GitTab.
 ---
 
 # Tauri IPC Contract & Security Rules

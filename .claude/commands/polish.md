@@ -5,7 +5,7 @@ argument-hint: "[feature area, dialog, path, or 'recent' — e.g. 'dialogs', 'st
 
 # Polish & UX Audit: $ARGUMENTS
 
-You are auditing **$ARGUMENTS** in Gitnado for bugs, broken user/dialog flows, and UX/design polish defects that a user would actually hit.
+You are auditing **$ARGUMENTS** in GitTab for bugs, broken user/dialog flows, and UX/design polish defects that a user would actually hit.
 
 Four classes of defect are in scope, weighted equally:
 

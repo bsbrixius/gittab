@@ -218,7 +218,7 @@ async function handleDeepLink(url: string): Promise<void> {
   }
 
   try {
-    // Parse the URL: gitnado://oauth/{provider}/callback?code=xxx&state=yyy
+    // Parse the URL: gittab://oauth/{provider}/callback?code=xxx&state=yyy
     const parsed = new URL(url);
     const code = parsed.searchParams.get('code');
     const state = parsed.searchParams.get('state');

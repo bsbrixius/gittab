@@ -33,9 +33,7 @@ pub async fn get_cleanable_files(
     crate::utils::blocking_git(move || {
         let repo = git2::Repository::open(Path::new(&path))?;
         let workdir = repo.workdir().ok_or_else(|| {
-            crate::error::GitnadoError::OperationFailed(
-                "Repository has no working directory".into(),
-            )
+            crate::error::GitTabError::OperationFailed("Repository has no working directory".into())
         })?;
 
         let include_ignored = include_ignored.unwrap_or(false);
@@ -128,9 +126,7 @@ pub async fn clean_files(
     crate::utils::blocking_git(move || {
         let repo = git2::Repository::open(Path::new(&path))?;
         let workdir = repo.workdir().ok_or_else(|| {
-            crate::error::GitnadoError::OperationFailed(
-                "Repository has no working directory".into(),
-            )
+            crate::error::GitTabError::OperationFailed("Repository has no working directory".into())
         })?;
 
         let force_nested = force_nested.unwrap_or(false);

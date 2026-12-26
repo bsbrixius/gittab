@@ -43,7 +43,7 @@ import { repositoryManagerStore as rmStore } from './repository-manager.store.ts
 
 // Expose stores on window for E2E testing (only in dev mode)
 if (import.meta.env?.DEV) {
-  (window as unknown as Record<string, unknown>).__GITNADO_STORES__ = {
+  (window as unknown as Record<string, unknown>).__GITTAB_STORES__ = {
     repositoryStore: repoStore,
     repositoryManagerStore: rmStore,
     commitsStore: cStore,

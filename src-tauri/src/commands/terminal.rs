@@ -4,14 +4,14 @@
 use std::path::Path;
 use tauri::command;
 
-use crate::error::{GitnadoError, Result};
+use crate::error::{GitTabError, Result};
 
 /// Open a terminal in the specified directory
 #[command]
 pub async fn open_terminal(path: String) -> Result<()> {
     let dir = Path::new(&path);
     if !dir.exists() {
-        return Err(GitnadoError::InvalidPath(path));
+        return Err(GitTabError::InvalidPath(path));
     }
 
     #[cfg(target_os = "windows")]
@@ -20,9 +20,7 @@ pub async fn open_terminal(path: String) -> Result<()> {
             .args(["/c", "start", "cmd"])
             .current_dir(dir)
             .spawn()
-            .map_err(|e| {
-                GitnadoError::OperationFailed(format!("Failed to open terminal: {}", e))
-            })?;
+            .map_err(|e| GitTabError::OperationFailed(format!("Failed to open terminal: {}", e)))?;
     }
 
     #[cfg(target_os = "macos")]
@@ -30,9 +28,7 @@ pub async fn open_terminal(path: String) -> Result<()> {
         std::process::Command::new("open")
             .args(["-a", "Terminal", dir.to_str().unwrap_or(".")])
             .spawn()
-            .map_err(|e| {
-                GitnadoError::OperationFailed(format!("Failed to open terminal: {}", e))
-            })?;
+            .map_err(|e| GitTabError::OperationFailed(format!("Failed to open terminal: {}", e)))?;
     }
 
     #[cfg(target_os = "linux")]
@@ -65,7 +61,7 @@ pub async fn open_terminal(path: String) -> Result<()> {
         }
 
         if !opened {
-            return Err(GitnadoError::OperationFailed(
+            return Err(GitTabError::OperationFailed(
                 "No terminal emulator found".to_string(),
             ));
         }
@@ -79,7 +75,7 @@ pub async fn open_terminal(path: String) -> Result<()> {
 pub async fn open_file_manager(path: String) -> Result<()> {
     let dir = Path::new(&path);
     if !dir.exists() {
-        return Err(GitnadoError::InvalidPath(path));
+        return Err(GitTabError::InvalidPath(path));
     }
 
     #[cfg(target_os = "windows")]
@@ -88,7 +84,7 @@ pub async fn open_file_manager(path: String) -> Result<()> {
             .arg(dir)
             .spawn()
             .map_err(|e| {
-                GitnadoError::OperationFailed(format!("Failed to open file manager: {}", e))
+                GitTabError::OperationFailed(format!("Failed to open file manager: {}", e))
             })?;
     }
 
@@ -98,7 +94,7 @@ pub async fn open_file_manager(path: String) -> Result<()> {
             .arg(dir)
             .spawn()
             .map_err(|e| {
-                GitnadoError::OperationFailed(format!("Failed to open file manager: {}", e))
+                GitTabError::OperationFailed(format!("Failed to open file manager: {}", e))
             })?;
     }
 
@@ -108,7 +104,7 @@ pub async fn open_file_manager(path: String) -> Result<()> {
             .arg(dir)
             .spawn()
             .map_err(|e| {
-                GitnadoError::OperationFailed(format!("Failed to open file manager: {}", e))
+                GitTabError::OperationFailed(format!("Failed to open file manager: {}", e))
             })?;
     }
 
@@ -120,7 +116,7 @@ pub async fn open_file_manager(path: String) -> Result<()> {
 pub async fn open_in_editor(file_path: String) -> Result<()> {
     let path = Path::new(&file_path);
     if !path.exists() {
-        return Err(GitnadoError::InvalidPath(file_path));
+        return Err(GitTabError::InvalidPath(file_path));
     }
 
     #[cfg(target_os = "windows")]
@@ -131,7 +127,7 @@ pub async fn open_in_editor(file_path: String) -> Result<()> {
             .arg("url.dll,FileProtocolHandler")
             .arg(path.as_os_str())
             .spawn()
-            .map_err(|e| GitnadoError::OperationFailed(format!("Failed to open editor: {}", e)))?;
+            .map_err(|e| GitTabError::OperationFailed(format!("Failed to open editor: {}", e)))?;
     }
 
     #[cfg(target_os = "macos")]
@@ -139,7 +135,7 @@ pub async fn open_in_editor(file_path: String) -> Result<()> {
         std::process::Command::new("open")
             .arg(&file_path)
             .spawn()
-            .map_err(|e| GitnadoError::OperationFailed(format!("Failed to open editor: {}", e)))?;
+            .map_err(|e| GitTabError::OperationFailed(format!("Failed to open editor: {}", e)))?;
     }
 
     #[cfg(target_os = "linux")]
@@ -147,7 +143,7 @@ pub async fn open_in_editor(file_path: String) -> Result<()> {
         std::process::Command::new("xdg-open")
             .arg(&file_path)
             .spawn()
-            .map_err(|e| GitnadoError::OperationFailed(format!("Failed to open editor: {}", e)))?;
+            .map_err(|e| GitTabError::OperationFailed(format!("Failed to open editor: {}", e)))?;
     }
 
     Ok(())

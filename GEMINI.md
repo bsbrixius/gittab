@@ -63,7 +63,7 @@ npm run lint && npm run typecheck && npm test && cd src-tauri && cargo fmt --che
 ## Frontend Standards
 
 - **Lit Components:** Use `@customElement('gn-...')`, `@property()`, and `@state()` decorators (`useDefineForClassFields: false`, `experimentalDecorators: true`).
-- **Overlay Stack Rule:** `eslint.config.mjs` enforces `gitnado/overlay-stack-membership` on `src/components/**/*.ts` — any overlay/dialog/escape-capturing component must participate properly in the overlay stack.
+- **Overlay Stack Rule:** `eslint.config.mjs` enforces `gittab/overlay-stack-membership` on `src/components/**/*.ts` — any overlay/dialog/escape-capturing component must participate properly in the overlay stack.
 - **State & Multi-Repo Safety:** `openRepositories[]` + `activeIndex` supports multiple open tabs/repos. Never assume a single open repo, guard bounds, and verify repo context is still active after `await` boundaries.
 - **Event Wiring:** State-mutating handlers in `src/app-shell.ts` must trigger `handleRefresh()` (not just `graphCanvas?.refresh?.()`) so stores, search index, and `repository-refresh` listeners stay in sync.
 - **Error Feedback:** Surface user-facing failures via toast (`showToast()`) or inline error state — never swallow errors with only `console.error`.

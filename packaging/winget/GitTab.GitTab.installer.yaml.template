@@ -22,7 +22,7 @@ Installers:
 - Architecture: x64
   InstallerType: nullsoft
   Scope: user
-  InstallerUrl: https://github.com/gittab/gittab/releases/download/v{{VERSION}}/GitTab_{{VERSION}}_x64-setup.exe
+  InstallerUrl: https://github.com/bsbrixius/gittab/releases/download/v{{VERSION}}/GitTab_{{VERSION}}_x64-setup.exe
   InstallerSha256: {{EXE_SHA256}}
   ProductCode: GitTab
   AppsAndFeaturesEntries:
@@ -34,7 +34,7 @@ Installers:
 - Architecture: x64
   InstallerType: wix
   Scope: machine
-  InstallerUrl: https://github.com/gittab/gittab/releases/download/v{{VERSION}}/GitTab_{{VERSION}}_x64_en-US.msi
+  InstallerUrl: https://github.com/bsbrixius/gittab/releases/download/v{{VERSION}}/GitTab_{{VERSION}}_x64_en-US.msi
   InstallerSha256: {{MSI_SHA256}}
   ProductCode: '{{MSI_PRODUCT_CODE}}'
   AppsAndFeaturesEntries:

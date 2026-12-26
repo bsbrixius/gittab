@@ -6,16 +6,16 @@ PackageIdentifier: GitTab.GitTab
 PackageVersion: {{VERSION}}
 PackageLocale: en-US
 Publisher: GitTab
-PublisherUrl: https://github.com/gittab/gittab
-PublisherSupportUrl: https://github.com/gittab/gittab/issues
-PrivacyUrl: https://github.com/gittab/gittab#privacy
+PublisherUrl: https://github.com/bsbrixius/gittab
+PublisherSupportUrl: https://github.com/bsbrixius/gittab/issues
+PrivacyUrl: https://github.com/bsbrixius/gittab#privacy
 Author: GitTab Contributors
 PackageName: GitTab
-PackageUrl: https://github.com/gittab/gittab
+PackageUrl: https://github.com/bsbrixius/gittab
 License: MIT
-LicenseUrl: https://github.com/gittab/gittab/blob/main/LICENSE
+LicenseUrl: https://github.com/bsbrixius/gittab/blob/main/LICENSE
 Copyright: Copyright © 2026 GitTab Contributors
-CopyrightUrl: https://github.com/gittab/gittab/blob/main/LICENSE
+CopyrightUrl: https://github.com/bsbrixius/gittab/blob/main/LICENSE
 ShortDescription: Fast, privacy-first Git GUI client
 Description: |-
   A fully-featured, open-source, cross-platform Git GUI client. Interactive
@@ -27,6 +27,6 @@ Tags:
 - git-client
 - git-gui
 - version-control
-ReleaseNotesUrl: https://github.com/gittab/gittab/releases/tag/v{{VERSION}}
+ReleaseNotesUrl: https://github.com/bsbrixius/gittab/releases/tag/v{{VERSION}}
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
