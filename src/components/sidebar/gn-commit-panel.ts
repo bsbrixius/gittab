@@ -554,13 +554,15 @@ export class GnCommitPanel extends LitElement {
       }
 
       .generate-btn.ai-ready {
-        color: var(--color-accent, #4fc3f7);
-        border-color: var(--color-accent, #4fc3f7);
+        color: var(--color-accent, #2dd4bf);
+        border-color: color-mix(in srgb, var(--color-accent, #2dd4bf) 45%, var(--color-border));
+        background: var(--color-accent-bg, rgba(45, 212, 191, 0.14));
       }
 
       .generate-btn.ai-ready:hover:not(:disabled) {
-        background: var(--color-accent, #4fc3f7);
-        color: var(--color-bg-primary, #1e1e1e);
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-text-inverse);
       }
 
       .generate-btn .spinner {

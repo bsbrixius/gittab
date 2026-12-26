@@ -88,8 +88,9 @@ export class GnToolbar extends LitElement {
       .toolbar-row {
         display: flex;
         align-items: center;
-        height: 44px;
+        height: 40px;
         min-width: 0;
+        background: var(--color-bg-secondary);
         -webkit-app-region: drag;
       }
 
@@ -157,6 +158,11 @@ export class GnToolbar extends LitElement {
         background: var(--btn-surface-active, var(--color-bg-tertiary));
         border-color: var(--btn-border-hover, var(--color-primary));
         color: var(--color-primary);
+      }
+
+      .menu-btn.repository-manager-btn:hover:not(:disabled),
+      .menu-btn.repository-manager-btn.active {
+        color: var(--color-accent, var(--color-primary));
       }
 
       .menu-btn svg {
@@ -238,8 +244,8 @@ export class GnToolbar extends LitElement {
         gap: var(--spacing-xs);
         padding: 0 var(--spacing-sm);
         height: 32px;
-        border: none;
-        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        border-radius: var(--radius-md);
         background: transparent;
         color: var(--color-text-secondary);
         font-size: var(--font-size-sm);
@@ -258,7 +264,8 @@ export class GnToolbar extends LitElement {
       }
 
       .tab.active {
-        background: var(--color-bg-tertiary);
+        background: var(--color-bg-selected);
+        border-color: var(--color-border);
         color: var(--color-text-primary);
         font-weight: 600;
         box-shadow: inset 0 -2px 0 var(--color-accent, var(--color-primary));
@@ -291,9 +298,10 @@ export class GnToolbar extends LitElement {
       }
 
       .tab-ahead-behind {
-        color: var(--color-text-muted);
+        color: var(--color-accent, var(--color-primary));
+        font-family: var(--font-family-mono);
         font-size: var(--font-size-xs);
-        font-weight: normal;
+        font-weight: var(--font-weight-medium);
         flex-shrink: 0;
       }
 

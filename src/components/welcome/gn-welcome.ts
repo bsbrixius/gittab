@@ -14,6 +14,7 @@ import { openRepositoryDialog, openDialog } from '../../services/dialog.service.
 import { openRepositoryPath } from '../../services/repository-open.service.ts';
 import { showToast } from '../../services/notification.service.ts';
 import * as workspaceService from '../../services/workspace.service.ts';
+import { DEFAULT_WORKSPACE_COLOR } from '../../services/workspace.service.ts';
 import type { Workspace } from '../../types/git.types.ts';
 import { loggers } from '../../utils/logger.ts';
 
@@ -81,7 +82,7 @@ export class GnWelcome extends LitElement {
         gap: 12px;
         font-size: 48px;
         font-weight: 700;
-        color: var(--color-primary);
+        color: var(--color-accent, var(--color-primary));
         margin-bottom: var(--spacing-md);
       }
 
@@ -142,7 +143,7 @@ export class GnWelcome extends LitElement {
       .action-btn svg {
         width: 32px;
         height: 32px;
-        color: var(--color-primary);
+        color: var(--color-accent, var(--color-primary));
       }
 
       .action-btn span {
@@ -292,7 +293,7 @@ export class GnWelcome extends LitElement {
 
       .manage-btn {
         font-size: var(--font-size-xs);
-        color: var(--color-primary);
+        color: var(--color-accent, var(--color-primary));
         background: none;
         border: none;
         cursor: pointer;
@@ -692,7 +693,7 @@ export class GnWelcome extends LitElement {
                       >
                         <span
                           class="workspace-color-dot"
-                          style="background: ${ws.color || '#4fc3f7'}"
+                          style="background: ${ws.color || DEFAULT_WORKSPACE_COLOR}"
                         ></span>
                         <div class="workspace-info">
                           <div class="workspace-name">${ws.name}</div>

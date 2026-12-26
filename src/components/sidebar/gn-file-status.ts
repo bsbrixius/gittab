@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, svg, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sharedStyles } from "../../styles/shared-styles.ts";
 import * as gitService from "../../services/git.service.ts";
@@ -2668,10 +2668,10 @@ export class GnFileStatus extends LitElement {
         </svg>
         <svg class="folder-icon" viewBox="0 0 24 24" fill="currentColor">
           ${isExpanded
-            ? html`<path
+            ? svg`<path
                 d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
               ></path>`
-            : html`<path
+            : svg`<path
                 d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v11z"
               ></path>`}
         </svg>

@@ -201,8 +201,9 @@ export async function createTerminalSession(
     fontSize: 13,
     scrollback: 5000,
     theme: {
-      background: cssToken('--color-bg-primary', '#1e1e1e'),
-      foreground: cssToken('--color-text-primary', '#e4e4e4'),
+      background: cssToken('--color-bg-primary', '#0b1120'),
+      foreground: cssToken('--color-text-primary', '#f8fafc'),
+      cursor: cssToken('--color-accent', '#2dd4bf'),
     },
   });
   const fit = new FitAddon();

@@ -184,7 +184,7 @@ export class GnAiStagingModal extends LitElement {
       }
 
       .hunk-header-tag {
-        color: var(--color-accent, #4fc3f7);
+        color: var(--color-accent, #2dd4bf);
         font-size: 10px;
       }
 

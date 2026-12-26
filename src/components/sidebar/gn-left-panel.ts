@@ -116,13 +116,14 @@ export class GnLeftPanel extends LitElement {
         display: flex;
         align-items: center;
         gap: 6px;
-        height: 28px;
+        height: 30px;
         padding: 0 10px;
-        font-size: var(--font-size-xs);
+        font-size: 11px;
         font-weight: var(--font-weight-semibold);
-        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
         color: var(--color-text-secondary);
-        background: var(--color-bg-tertiary);
+        background: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
         user-select: none;
         cursor: pointer;
@@ -154,9 +155,10 @@ export class GnLeftPanel extends LitElement {
       }
 
       .section-header .count {
+        font-family: var(--font-family-mono);
         font-size: 10px;
         color: var(--color-text-muted);
-        background: var(--color-bg-secondary);
+        background: var(--color-bg-tertiary);
         padding: 1px 6px;
         border-radius: var(--radius-full);
         font-weight: var(--font-weight-normal);

@@ -62,7 +62,7 @@ export class GnRightPanel extends LitElement {
       }
 
       .tab.active {
-        color: var(--color-primary);
+        color: var(--color-accent, var(--color-primary));
         font-weight: var(--font-weight-semibold);
         background: var(--color-bg-primary);
         border-color: var(--color-border);
@@ -78,8 +78,8 @@ export class GnRightPanel extends LitElement {
       }
 
       .tab.active .badge {
-        background: var(--color-primary-bg);
-        color: var(--color-primary);
+        background: var(--color-accent-bg);
+        color: var(--color-accent, var(--color-primary));
       }
 
       .tab .indicator {

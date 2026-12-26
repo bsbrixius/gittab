@@ -93,6 +93,13 @@ describe('gittab-icons', () => {
       expect(el.getAttribute('viewBox')).to.equal('0 0 24 24');
       expect(el.getAttribute('aria-hidden')).to.equal('true');
       expect(el.getAttribute('class')).to.be.null;
+      expect(el.children.length, `${name} should contain SVG child elements`).to.be.greaterThan(0);
+      for (const child of Array.from(el.children)) {
+        expect(
+          child.namespaceURI,
+          `${name} child <${child.tagName}> must use the SVG namespace`,
+        ).to.equal('http://www.w3.org/2000/svg');
+      }
     });
 
     it(`${name} forwards an optional className`, async () => {

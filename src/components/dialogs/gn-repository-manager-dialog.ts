@@ -204,7 +204,7 @@ export class GnRepositoryManagerDialog extends LitElement {
       .overlay {
         position: absolute;
         inset: 0;
-        background: rgba(0, 0, 0, 0.5);
+        background: rgba(11, 17, 32, 0.68);
         backdrop-filter: blur(2px);
       }
 
@@ -218,23 +218,115 @@ export class GnRepositoryManagerDialog extends LitElement {
         background: var(--color-bg-secondary);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-lg);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
         overflow: hidden;
       }
 
-      .search-container {
+      .modal-header {
         display: flex;
         align-items: center;
-        gap: var(--spacing-sm);
-        padding: var(--spacing-md);
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: var(--color-bg-tertiary);
+        border-bottom: 1px solid var(--color-border);
+        flex-shrink: 0;
+      }
+
+      .modal-title-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .modal-header-icon {
+        width: 16px;
+        height: 16px;
+        color: var(--color-accent, var(--color-primary));
+        flex-shrink: 0;
+      }
+
+      .modal-title {
+        font-size: 14px;
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
+      }
+
+      .header-kbd {
+        padding: 1px 6px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-primary);
+        color: var(--color-text-secondary);
+        font-family: var(--font-family-mono, var(--font-mono));
+        font-size: 10.5px;
+        line-height: 1.4;
+      }
+
+      .modal-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-secondary);
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast);
+      }
+
+      .modal-close-btn:hover {
+        background: var(--color-bg-hover);
+        border-color: var(--color-border-strong);
+        color: var(--color-text-primary);
+      }
+
+      .modal-close-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .search-container {
+        padding: 10px 16px;
+        background: var(--color-bg-secondary);
         border-bottom: 1px solid var(--color-border);
       }
 
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border-strong);
+        background: var(--color-bg-primary);
+        transition:
+          border-color var(--transition-fast),
+          box-shadow var(--transition-fast);
+      }
+
+      .search-box:focus-within {
+        border-color: var(--color-accent, var(--color-primary));
+        box-shadow: 0 0 0 1px var(--color-accent-bg);
+      }
+
+      .search-box:focus-within .search-icon {
+        color: var(--color-accent, var(--color-primary));
+      }
+
       .search-icon {
-        width: 18px;
-        height: 18px;
+        width: 15px;
+        height: 15px;
         color: var(--color-text-muted);
         flex-shrink: 0;
+        transition: color var(--transition-fast);
       }
 
       .search-input {
@@ -243,7 +335,7 @@ export class GnRepositoryManagerDialog extends LitElement {
         background: transparent;
         border: none;
         color: var(--color-text-primary);
-        font-size: var(--font-size-md);
+        font-size: var(--font-size-sm);
         outline: none;
       }
 
@@ -253,6 +345,7 @@ export class GnRepositoryManagerDialog extends LitElement {
 
       .repo-count {
         font-size: var(--font-size-xs);
+        font-family: var(--font-family-mono, var(--font-mono));
         color: var(--color-text-muted);
         flex-shrink: 0;
       }
@@ -492,18 +585,60 @@ export class GnRepositoryManagerDialog extends LitElement {
         background: var(--color-bg-hover);
       }
 
+      .tree-row.checked-row:not(.selected) {
+        background: var(--color-accent-bg);
+      }
+
       .tree-row.selected {
         background: var(--color-primary);
         color: var(--color-text-inverse);
       }
 
       .tree-checkbox {
-        width: 14px;
-        height: 14px;
+        appearance: none;
+        -webkit-appearance: none;
+        width: 15px;
+        height: 15px;
         margin: 0;
+        border-radius: 4px;
+        border: 1.5px solid var(--color-border-strong);
+        background: var(--color-bg-primary);
         cursor: pointer;
         flex-shrink: 0;
-        accent-color: var(--color-primary);
+        display: inline-grid;
+        place-content: center;
+        position: relative;
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast);
+      }
+
+      .tree-checkbox:checked,
+      .tree-checkbox:indeterminate {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+      }
+
+      .tree-checkbox:checked::after {
+        content: '';
+        width: 8px;
+        height: 4.5px;
+        border-left: 1.8px solid #ffffff;
+        border-bottom: 1.8px solid #ffffff;
+        transform: rotate(-45deg) translate(0.5px, -0.5px);
+      }
+
+      .tree-checkbox:indeterminate::after {
+        content: '';
+        width: 8px;
+        height: 2px;
+        border-radius: 1px;
+        background: #ffffff;
+      }
+
+      .tree-row.selected .tree-checkbox:checked,
+      .tree-row.selected .tree-checkbox:indeterminate {
+        border-color: #ffffff;
       }
 
       .tree-icon {
@@ -513,7 +648,11 @@ export class GnRepositoryManagerDialog extends LitElement {
       }
 
       .folder-icon {
-        color: #e8c468;
+        color: var(--color-accent, var(--color-primary));
+      }
+
+      .tree-row.selected .folder-icon {
+        color: var(--color-text-inverse);
       }
 
       .repo-icon {
@@ -618,6 +757,13 @@ export class GnRepositoryManagerDialog extends LitElement {
         color: var(--color-text-secondary);
         background: var(--color-bg-tertiary);
         white-space: nowrap;
+      }
+
+      .badge-open,
+      .badge-workspace {
+        background: var(--color-accent-bg);
+        color: var(--color-accent, var(--color-primary));
+        border-color: color-mix(in srgb, var(--color-accent, var(--color-primary)) 35%, transparent);
       }
 
       .tree-row.selected .badge {
@@ -741,6 +887,19 @@ export class GnRepositoryManagerDialog extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .selected-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 5px;
+        background: var(--color-accent-bg);
+        color: var(--color-accent, var(--color-primary));
+        font-family: var(--font-family-mono, var(--font-mono));
+        font-size: 11.5px;
+        font-weight: var(--font-weight-semibold);
+        flex-shrink: 0;
       }
     `,
   ];
@@ -1768,7 +1927,7 @@ export class GnRepositoryManagerDialog extends LitElement {
 
       return html`
         <div
-          class="tree-row folder-row ${selected ? 'selected' : ''}"
+          class="tree-row folder-row ${allChecked ? 'checked-row' : ''} ${selected ? 'selected' : ''}"
           style="--tree-depth: ${depth};"
           role="treeitem"
           aria-expanded=${expanded}
@@ -1804,7 +1963,7 @@ export class GnRepositoryManagerDialog extends LitElement {
 
     return html`
       <div
-        class="tree-row repo-item ${row.kind === 'recent' ? 'recent-item' : ''} ${selected ? 'selected' : ''}"
+        class="tree-row repo-item ${row.kind === 'recent' ? 'recent-item' : ''} ${checked ? 'checked-row' : ''} ${selected ? 'selected' : ''}"
         style="--tree-depth: ${row.depth};"
         role="option"
         aria-selected=${selected}
@@ -1964,38 +2123,77 @@ export class GnRepositoryManagerDialog extends LitElement {
     return html`
       <div class="overlay" @click=${this.handleOverlayClick}></div>
       <div class="dialog" role="dialog" aria-modal="true" aria-label="Repository Manager">
-        <div class="search-container">
-          <svg
-            class="search-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <svg
+              class="modal-header-icon"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.3 1.5h4.7A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z"></path>
+            </svg>
+            <span class="modal-title">Repository Manager</span>
+            <kbd class="header-kbd">Ctrl+T</kbd>
+          </div>
+          <button
+            class="modal-close-btn"
+            type="button"
+            aria-label="Close Repository Manager"
+            title="Close (Esc)"
+            @click=${() => this.close()}
           >
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            class="search-input"
-            type="text"
-            placeholder="Filter repositories by name or folder..."
-            .value=${this.searchQuery}
-            @input=${this.handleSearchInput}
-            @keydown=${this.handleSearchKeyDown}
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="repo-manager-results"
-            aria-autocomplete="list"
-            aria-label="Filter repositories"
-          />
-          ${this.rootFolders.length > 0
-            ? html`<span class="repo-count">
-                ${this.totalDiscoveredCount}
-                ${this.totalDiscoveredCount === 1 ? 'repo' : 'repos'}
-              </span>`
-            : nothing}
+            <svg
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="m2.5 2.5 7 7m0-7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="search-container">
+          <div class="search-box">
+            <svg
+              class="search-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              class="search-input"
+              type="text"
+              placeholder="Filter repositories by name or folder..."
+              .value=${this.searchQuery}
+              @input=${this.handleSearchInput}
+              @keydown=${this.handleSearchKeyDown}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="repo-manager-results"
+              aria-autocomplete="list"
+              aria-label="Filter repositories"
+            />
+            ${this.rootFolders.length > 0
+              ? html`<span class="repo-count">
+                  ${this.totalDiscoveredCount}
+                  ${this.totalDiscoveredCount === 1 ? 'repo' : 'repos'}
+                </span>`
+              : nothing}
+          </div>
         </div>
 
         <div class="controls-bar">
@@ -2081,7 +2279,10 @@ export class GnRepositoryManagerDialog extends LitElement {
           ${checkedCount > 0
             ? html`
                 <span class="workspace-context">
-                  ${checkedCount} ${checkedCount === 1 ? 'repository' : 'repositories'} selected
+                  <span class="selected-pill">${checkedCount} selected</span>
+                  ${this.activeWorkspaceName
+                    ? ` Ready to add to "${this.activeWorkspaceName}"`
+                    : ` ${checkedCount === 1 ? 'repository' : 'repositories'} ready to open`}
                 </span>
                 <div class="bulk-actions">
                   <button

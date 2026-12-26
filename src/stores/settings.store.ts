@@ -536,8 +536,8 @@ function applyDensity(density: Density): void {
  */
 const graphColorSchemes: Record<GraphColorScheme, string[]> = {
   default: [
-    '#4fc3f7', '#81c784', '#ef5350', '#ffb74d',
-    '#ce93d8', '#4dd0e1', '#ff8a65', '#aed581',
+    '#2dd4bf', '#38bdf8', '#10b981', '#f59e0b',
+    '#a78bfa', '#fb7185', '#22d3ee', '#fb923c',
   ],
   pastel: [
     '#b3e5fc', '#c8e6c9', '#ffcdd2', '#ffe0b2',
@@ -562,6 +562,13 @@ const graphColorSchemes: Record<GraphColorScheme, string[]> = {
  */
 function applyGraphColorScheme(scheme: GraphColorScheme): void {
   const root = document.documentElement;
+  if (scheme === 'default') {
+    for (let i = 1; i <= 8; i++) {
+      root.style.removeProperty(`--color-branch-${i}`);
+    }
+    root.setAttribute('data-graph-scheme', scheme);
+    return;
+  }
   const colors = graphColorSchemes[scheme];
   colors.forEach((color, i) => {
     root.style.setProperty(`--color-branch-${i + 1}`, color);

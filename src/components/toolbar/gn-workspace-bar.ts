@@ -24,6 +24,7 @@ import type { Workspace } from '../../types/git.types.ts';
 import {
   renderAllWorkspacesIcon,
   renderFetchIcon,
+  renderGitTabMark,
   renderManageWorkspacesIcon,
   renderNewWorkspaceIcon,
   renderPullIcon,
@@ -37,15 +38,41 @@ export class GnWorkspaceBar extends LitElement {
       :host {
         display: flex;
         align-items: center;
-        height: 32px;
+        height: 36px;
         min-width: 0;
-        background: var(--color-bg-tertiary);
+        background: var(--color-bg-primary);
         border-bottom: 1px solid var(--color-border);
         -webkit-app-region: drag;
       }
 
       :host(.has-active-workspace) {
-        border-bottom: 2px solid var(--workspace-accent, var(--color-primary));
+        border-bottom: 1px solid
+          color-mix(in srgb, var(--workspace-accent, var(--color-primary)) 55%, var(--color-border));
+      }
+
+      .workspace-brand {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 20px;
+        padding: 0 10px 0 12px;
+        margin-right: 4px;
+        border-right: 1px solid var(--color-border);
+        flex-shrink: 0;
+        user-select: none;
+      }
+
+      .workspace-brand-icon {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .workspace-brand-text {
+        font-size: 13px;
+        font-weight: var(--font-weight-semibold);
+        letter-spacing: -0.015em;
+        color: var(--color-text-primary);
       }
 
       .workspace-tabs {
@@ -57,7 +84,7 @@ export class GnWorkspaceBar extends LitElement {
         overflow-x: auto;
         overflow-y: hidden;
         padding: 0 var(--spacing-sm);
-        gap: 2px;
+        gap: 4px;
         scrollbar-width: none;
         -webkit-app-region: no-drag;
       }
@@ -71,34 +98,45 @@ export class GnWorkspaceBar extends LitElement {
         align-items: center;
         gap: 6px;
         height: 24px;
-        padding: 0 8px;
-        border: none;
-        border-radius: var(--radius-sm);
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-full);
         background: transparent;
         color: var(--color-text-secondary);
         font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-medium);
         cursor: pointer;
         white-space: nowrap;
         flex: 0 0 auto;
-        transition: background var(--transition-fast), color var(--transition-fast);
+        transition:
+          background var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast);
         --gn-focus-ring-offset: -2px;
       }
 
       .workspace-tab:hover {
-        background: var(--color-bg-hover);
+        background: var(--color-bg-tertiary);
+        border-color: var(--color-border);
         color: var(--color-text-primary);
       }
 
       .workspace-tab.active {
-        background: color-mix(in srgb, var(--ws-color, var(--color-primary)) 18%, var(--color-bg-secondary));
+        background: color-mix(in srgb, var(--ws-color, var(--color-primary)) 16%, var(--color-bg-secondary));
+        border-color: color-mix(in srgb, var(--ws-color, var(--color-primary)) 48%, var(--color-border));
         color: var(--color-text-primary);
         font-weight: var(--font-weight-semibold);
-        box-shadow: inset 0 2px 0 var(--ws-color, var(--color-primary));
       }
 
       .workspace-tab-all.active {
-        background: var(--color-bg-secondary);
-        box-shadow: inset 0 2px 0 var(--color-primary);
+        background: var(--color-accent-bg);
+        border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+        color: var(--color-accent);
+      }
+
+      .workspace-tab.active .workspace-tab-count {
+        color: var(--color-accent);
+        font-weight: var(--font-weight-semibold);
       }
 
       .workspace-all-icon {
@@ -632,6 +670,10 @@ export class GnWorkspaceBar extends LitElement {
     const isPulling = this.batchOperation === 'pull';
 
     return html`
+      <div class="workspace-brand" aria-hidden="true">
+        ${renderGitTabMark('workspace-brand-icon')}
+        <span class="workspace-brand-text">GitTab</span>
+      </div>
       <div class="workspace-tabs" role="tablist" aria-label="Workspaces">
         <button
           class="workspace-tab workspace-tab-all ${!active ? 'active' : ''}"

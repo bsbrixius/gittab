@@ -41,14 +41,14 @@ export interface BatchSyncSummary {
 }
 
 export const WORKSPACE_COLORS = [
-  '#4fc3f7',
-  '#81c784',
+  '#0d9488',
+  '#38bdf8',
   '#ef5350',
-  '#ffb74d',
-  '#ce93d8',
-  '#4dd0e1',
-  '#ff8a65',
-  '#aed581',
+  '#f59e0b',
+  '#a78bfa',
+  '#10b981',
+  '#fb923c',
+  '#2dd4bf',
 ] as const;
 
 export const DEFAULT_WORKSPACE_COLOR = WORKSPACE_COLORS[0];

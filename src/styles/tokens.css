@@ -1,5 +1,5 @@
 /**
- * Gitnado Design Tokens
+ * GitTab Design Tokens — PallQa Teal & Slate
  * CSS Custom Properties for theming
  *
  * Theme priority:
@@ -8,45 +8,50 @@
  */
 
 :root {
-  /* Colors - Light Theme (default) */
+  /* Colors - Light Theme (Option 2: Daylight Slate & Teal Clarity) */
   --color-bg-primary: #ffffff;
-  --color-bg-secondary: #f8f9fa;
-  --color-bg-tertiary: #e9ecef;
-  --color-bg-hover: #f1f3f4;
-  --color-bg-selected: #e3f2fd;
+  --color-bg-secondary: #f8fafc;
+  --color-bg-tertiary: #f1f5f9;
+  --color-bg-hover: #eef2f6;
+  --color-bg-selected: #f0fdfa;
 
-  --color-text-primary: #1a1a1a;
-  --color-text-secondary: #5f6368;
-  --color-text-tertiary: #80868b;
-  --color-text-muted: #9aa0a6;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #64748b;
+  --color-text-muted: #64748b;
   --color-text-inverse: #ffffff;
 
-  --color-border: #dadce0;
-  --color-border-strong: #bdc1c6;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
 
-  --color-primary: #1a73e8;
-  --color-primary-hover: #1557b0;
-  --color-primary-light: #e8f0fe;
+  --color-primary: #0d9488;
+  --color-primary-hover: #0f766e;
+  --color-primary-light: #ccfbf1;
+  --color-primary-ink: #115e59;
 
-  --color-success: #34a853;
-  --color-success-bg: rgba(52, 168, 83, 0.15);
-  --color-warning: #fbbc04;
-  --color-warning-bg: rgba(251, 188, 4, 0.15);
-  --color-error: #ea4335;
-  --color-error-bg: rgba(234, 67, 53, 0.15);
-  --color-info: #4285f4;
-  --color-info-bg: rgba(66, 133, 244, 0.15);
+  --color-accent: #0d9488;
+  --color-accent-hover: #0f766e;
+  --color-accent-bg: rgba(13, 148, 136, 0.12);
+
+  --color-success: #059669;
+  --color-success-bg: rgba(5, 150, 105, 0.12);
+  --color-warning: #d97706;
+  --color-warning-bg: rgba(217, 119, 6, 0.13);
+  --color-error: #dc2626;
+  --color-error-bg: rgba(220, 38, 38, 0.11);
+  --color-info: #0284c7;
+  --color-info-bg: rgba(2, 132, 199, 0.12);
 
   /* Diff Colors */
-  --color-diff-add-bg: rgba(52, 168, 83, 0.15);
-  --color-diff-add-line-bg: rgba(52, 168, 83, 0.25);
-  --color-diff-del-bg: rgba(234, 67, 53, 0.15);
-  --color-diff-del-line-bg: rgba(234, 67, 53, 0.25);
-  --color-diff-ws-bg: rgba(234, 179, 8, 0.1);
-  --color-diff-ws-highlight: rgba(234, 179, 8, 0.35);
+  --color-diff-add-bg: rgba(5, 150, 105, 0.11);
+  --color-diff-add-line-bg: rgba(5, 150, 105, 0.22);
+  --color-diff-del-bg: rgba(220, 38, 38, 0.10);
+  --color-diff-del-line-bg: rgba(220, 38, 38, 0.20);
+  --color-diff-ws-bg: rgba(217, 119, 6, 0.10);
+  --color-diff-ws-highlight: rgba(217, 119, 6, 0.30);
 
   /* Primary background for selected items */
-  --color-primary-bg: rgba(26, 115, 232, 0.1);
+  --color-primary-bg: #f0fdfa;
 
   /* Input/Button colors */
   --input-background: var(--color-bg-primary);
@@ -61,7 +66,7 @@
   --text-secondary: var(--color-text-secondary);
   --text-tertiary: var(--color-text-tertiary);
   --border-color: var(--color-border);
-  --accent-color: var(--color-primary);
+  --accent-color: var(--color-accent);
   --error-color: var(--color-error);
 
   /* Toggle switch colors */
@@ -69,23 +74,23 @@
   --toggle-track-color: var(--color-border-strong);
   --toggle-track-active: var(--color-primary);
 
-  /* Graph Colors - optimized for light backgrounds */
-  --color-branch-1: #1a73e8;
-  --color-branch-2: #188038;
-  --color-branch-3: #c5221f;
-  --color-branch-4: #e37400;
-  --color-branch-5: #7b1fa2;
-  --color-branch-6: #00838f;
-  --color-branch-7: #d84315;
-  --color-branch-8: #558b2f;
-  --color-branch-9: #d01884;
-  --color-branch-10: #00796b;
-  --color-branch-11: #3f51b5;
-  --color-branch-12: #6d4c41;
-  --color-branch-13: #9e9d24;
-  --color-branch-14: #455a64;
-  --color-branch-15: #f9a825;
-  --color-branch-16: #5e35b1;
+  /* Graph Colors - 16 distinct entries optimized for light Slate backgrounds */
+  --color-branch-1: #0d9488;
+  --color-branch-2: #0284c7;
+  --color-branch-3: #059669;
+  --color-branch-4: #d97706;
+  --color-branch-5: #7c3aed;
+  --color-branch-6: #e11d48;
+  --color-branch-7: #0891b2;
+  --color-branch-8: #ea580c;
+  --color-branch-9: #db2777;
+  --color-branch-10: #16a34a;
+  --color-branch-11: #4f46e5;
+  --color-branch-12: #9333ea;
+  --color-branch-13: #ca8a04;
+  --color-branch-14: #475569;
+  --color-branch-15: #2563eb;
+  --color-branch-16: #be123c;
 
   /* Graph node/text colors */
   --graph-background: var(--color-bg-primary);
@@ -95,36 +100,40 @@
   --graph-hover-color: var(--color-text-secondary);
   --graph-node-text: #ffffff;
 
-  /* Graph row highlight washes - dark-on-light for the light theme */
-  --graph-row-selected-bg: rgba(0, 0, 0, 0.08);
-  --graph-row-hovered-bg: rgba(0, 0, 0, 0.04);
+  /* Graph row highlight washes - teal/slate on light */
+  --graph-row-selected-bg: rgba(13, 148, 136, 0.12);
+  --graph-row-hovered-bg: rgba(15, 23, 42, 0.04);
 
   /* Graph stats column (+/-) colors */
-  --graph-stat-additions: #188038;
-  --graph-stat-deletions: #c5221f;
+  --graph-stat-additions: #059669;
+  --graph-stat-deletions: #dc2626;
 
   /* Signature badge colors */
-  --badge-verified-bg: #1a7f37;
-  --badge-unverified-bg: #6e7781;
+  --badge-verified-bg: #059669;
+  --badge-unverified-bg: #64748b;
   --badge-icon-color: #ffffff;
 
   /* Merged pull-request label colors */
   --pr-merged-bg: #ede9fe;
   --pr-merged-text: #7c3aed;
 
-  /* Ref label colors */
-  --ref-local-bg: #c8e6c9;
-  --ref-local-text: #1b5e20;
-  --ref-remote-bg: #bbdefb;
-  --ref-remote-text: #0d47a1;
-  --ref-tag-bg: #fff3e0;
-  --ref-tag-text: #e65100;
-  --ref-head-bg: #ffccbc;
-  --ref-head-text: #bf360c;
+  /* Ref label colors - light mode */
+  --ref-local-bg: #ccfbf1;
+  --ref-local-text: #115e59;
+  --ref-remote-bg: #e0f2fe;
+  --ref-remote-text: #0369a1;
+  --ref-tag-bg: #fef3c7;
+  --ref-tag-text: #92400e;
+  --ref-tag-annotated-bg: #fde68a;
+  --ref-tag-annotated-text: #78350f;
+  --ref-tag-version-bg: #ede9fe;
+  --ref-tag-version-text: #5b21b6;
+  --ref-head-bg: #0d9488;
+  --ref-head-text: #ffffff;
 
   /* Typography */
-  --font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  --font-family-mono: 'SF Mono', 'Fira Code', 'Consolas', 'Monaco', monospace;
+  --font-family-base: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', 'Fira Code', 'Consolas', 'Monaco', monospace;
 
   --font-size-xs: 11px;
   --font-size-sm: 12px;
@@ -162,12 +171,12 @@
   --btn-radius: 6px;
   --btn-icon-radius: 6px;
   --btn-border: var(--color-border);
-  --btn-border-hover: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+  --btn-border-hover: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
   --btn-surface: var(--color-bg-secondary);
-  --btn-surface-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-hover));
-  --btn-surface-active: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-tertiary));
-  --btn-primary-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 88%, #ffffff) 0%, var(--color-primary) 100%);
-  --btn-primary-hover-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-hover) 92%, #ffffff) 0%, var(--color-primary-hover) 100%);
+  --btn-surface-hover: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-hover));
+  --btn-surface-active: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg-tertiary));
+  --btn-primary-gradient: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+  --btn-primary-hover-gradient: linear-gradient(180deg, #0f766e 0%, #115e59 100%);
   --btn-primary-shadow: 0 1px 2px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   --btn-shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.08);
   --btn-danger-bg: color-mix(in srgb, var(--color-error) 10%, transparent);
@@ -175,9 +184,9 @@
   --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 18%, transparent);
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 6px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.14);
 
   /* Transitions */
   --transition-fast: 100ms ease;
@@ -189,9 +198,9 @@
      Lit component; the rules that consume them live in the focusRingStyles
      fragment in src/styles/shared-styles.ts. Components may override
      --gn-focus-ring-offset locally (e.g. -2px on a full-bleed list row that a
-     scroll container would otherwise clip). The colour tracks --color-primary,
+     scroll container would otherwise clip). The colour tracks --color-accent,
      which is themed per light/dark, so the ring stays visible in both. */
-  --gn-focus-ring-color: var(--color-primary);
+  --gn-focus-ring-color: var(--color-accent);
   --gn-focus-ring-width: 2px;
   --gn-focus-ring-offset: 2px;
   --gn-focus-ring: var(--gn-focus-ring-width) solid var(--gn-focus-ring-color);
@@ -209,212 +218,242 @@
   --graph-line-width: 2px;
 }
 
-/* Dark Theme - System preference */
+/* Dark Theme - System preference (Option 1: Deep Slate & Teal Precision) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg-primary: #1e1e1e;
-    --color-bg-secondary: #252526;
-    --color-bg-tertiary: #2d2d30;
-    --color-bg-hover: #3c3c3c;
-    --color-bg-selected: #094771;
+    --color-bg-primary: #0b1120;
+    --color-bg-secondary: #0f172a;
+    --color-bg-tertiary: #1e293b;
+    --color-bg-hover: #243044;
+    --color-bg-selected: rgba(45, 212, 191, 0.12);
 
-    --color-text-primary: #e4e4e4;
-    --color-text-secondary: #a0a0a0;
-    --color-text-tertiary: #808080;
-    --color-text-muted: #6e6e6e;
-    --color-text-inverse: #1e1e1e;
+    --color-text-primary: #f8fafc;
+    --color-text-secondary: #94a3b8;
+    --color-text-tertiary: #64748b;
+    --color-text-muted: #7c8ba1;
+    --color-text-inverse: #ffffff;
 
-    --color-border: #3c3c3c;
-    --color-border-strong: #505050;
+    --color-border: #334155;
+    --color-border-strong: #475569;
 
-    --color-primary: #4fc3f7;
-    --color-primary-hover: #81d4fa;
-    --color-primary-light: #0d3a58;
+    --color-primary: #0d9488;
+    --color-primary-hover: #14b8a6;
+    --color-primary-light: #115e59;
+    --color-primary-ink: #2dd4bf;
 
-    --color-success-bg: rgba(52, 168, 83, 0.2);
-    --color-warning-bg: rgba(251, 188, 4, 0.2);
-    --color-error-bg: rgba(234, 67, 53, 0.2);
-    --color-info-bg: rgba(66, 133, 244, 0.2);
+    --color-accent: #2dd4bf;
+    --color-accent-hover: #5eead4;
+    --color-accent-bg: rgba(45, 212, 191, 0.14);
 
-    --color-diff-add-bg: rgba(52, 168, 83, 0.2);
-    --color-diff-add-line-bg: rgba(52, 168, 83, 0.3);
-    --color-diff-del-bg: rgba(234, 67, 53, 0.2);
-    --color-diff-del-line-bg: rgba(234, 67, 53, 0.3);
-    --color-diff-ws-bg: rgba(234, 179, 8, 0.15);
-    --color-diff-ws-highlight: rgba(234, 179, 8, 0.4);
+    --color-success: #10b981;
+    --color-success-bg: rgba(16, 185, 129, 0.16);
+    --color-warning: #f59e0b;
+    --color-warning-bg: rgba(245, 158, 11, 0.16);
+    --color-error: #f43f5e;
+    --color-error-bg: rgba(244, 63, 94, 0.16);
+    --color-info: #38bdf8;
+    --color-info-bg: rgba(56, 189, 248, 0.16);
 
-    --color-primary-bg: rgba(79, 195, 247, 0.15);
+    --color-diff-add-bg: rgba(16, 185, 129, 0.14);
+    --color-diff-add-line-bg: rgba(16, 185, 129, 0.26);
+    --color-diff-del-bg: rgba(244, 63, 94, 0.14);
+    --color-diff-del-line-bg: rgba(244, 63, 94, 0.26);
+    --color-diff-ws-bg: rgba(245, 158, 11, 0.15);
+    --color-diff-ws-highlight: rgba(245, 158, 11, 0.38);
+
+    --color-primary-bg: rgba(45, 212, 191, 0.12);
+
+    --gn-focus-ring-color: #2dd4bf;
 
     /* GitTab Visual Button & Icon Tokens - Dark Theme (system) */
-    --btn-border-hover: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
-    --btn-surface-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-hover));
-    --btn-surface-active: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-tertiary));
-    --btn-primary-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 86%, #ffffff) 0%, var(--color-primary) 100%);
-    --btn-primary-hover-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-hover) 90%, #ffffff) 0%, var(--color-primary-hover) 100%);
-    --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    --btn-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.32);
-    --btn-danger-bg: color-mix(in srgb, var(--color-error) 10%, transparent);
+    --btn-border-hover: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+    --btn-surface-hover: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-hover));
+    --btn-surface-active: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg-tertiary));
+    --btn-primary-gradient: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+    --btn-primary-hover-gradient: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+    --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    --btn-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.36);
+    --btn-danger-bg: color-mix(in srgb, var(--color-error) 12%, transparent);
     --btn-danger-border: color-mix(in srgb, var(--color-error) 45%, var(--color-border));
-    --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 18%, transparent);
+    --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 20%, transparent);
 
-    /* Toggle switch - dark mode uses dark knob on light track */
-    --toggle-knob-color: #e4e4e4;
+    /* Toggle switch */
+    --toggle-knob-color: #f8fafc;
 
-    /* Graph Colors - muted, harmonious palette */
-    --color-branch-1: #6e9ecf;  /* Muted blue */
-    --color-branch-2: #73b875;  /* Muted green */
-    --color-branch-3: #cf7171;  /* Muted coral */
-    --color-branch-4: #d4a55a;  /* Muted gold */
-    --color-branch-5: #a88cc4;  /* Muted purple */
-    --color-branch-6: #5bb5b5;  /* Muted teal */
-    --color-branch-7: #cc8866;  /* Muted peach */
-    --color-branch-8: #8eb86e;  /* Muted sage */
-    --color-branch-9: #c980ac;  /* Muted pink */
-    --color-branch-10: #6bb2a4; /* Muted sea green */
-    --color-branch-11: #8a92cf; /* Muted indigo */
-    --color-branch-12: #b3927f; /* Muted brown */
-    --color-branch-13: #b0b16a; /* Muted olive */
-    --color-branch-14: #8fa3ae; /* Muted blue-grey */
-    --color-branch-15: #d4c05a; /* Muted yellow */
-    --color-branch-16: #9d86c9; /* Muted violet */
+    /* Graph Colors - 16 distinct entries harmonized for dark Slate backgrounds */
+    --color-branch-1: #2dd4bf;
+    --color-branch-2: #38bdf8;
+    --color-branch-3: #10b981;
+    --color-branch-4: #f59e0b;
+    --color-branch-5: #a78bfa;
+    --color-branch-6: #fb7185;
+    --color-branch-7: #22d3ee;
+    --color-branch-8: #fb923c;
+    --color-branch-9: #f472b6;
+    --color-branch-10: #4ade80;
+    --color-branch-11: #818cf8;
+    --color-branch-12: #c084fc;
+    --color-branch-13: #facc15;
+    --color-branch-14: #94a3b8;
+    --color-branch-15: #60a5fa;
+    --color-branch-16: #f43f5e;
 
     /* Graph node/text colors */
-    --graph-text-color: #c8c8c8;
-    --graph-text-secondary: #909090;
+    --graph-text-color: #f1f5f9;
+    --graph-text-secondary: #94a3b8;
     --graph-selected-color: #ffffff;
-    --graph-hover-color: #e0e0e0;
-    --graph-node-text: #1a1520;
+    --graph-hover-color: #e2e8f0;
+    --graph-node-text: #0b1120;
 
-    /* Graph row highlight washes - light-on-dark for the dark theme */
-    --graph-row-selected-bg: rgba(255, 255, 255, 0.15);
-    --graph-row-hovered-bg: rgba(255, 255, 255, 0.05);
+    /* Graph row highlight washes - teal/slate on dark */
+    --graph-row-selected-bg: rgba(45, 212, 191, 0.13);
+    --graph-row-hovered-bg: rgba(148, 163, 184, 0.07);
 
     /* Graph stats column (+/-) colors */
-    --graph-stat-additions: #3fb950;
-    --graph-stat-deletions: #f85149;
+    --graph-stat-additions: #10b981;
+    --graph-stat-deletions: #f43f5e;
 
     /* Signature badge colors */
-    --badge-verified-bg: #238636;
-    --badge-unverified-bg: #8b949e;
+    --badge-verified-bg: #059669;
+    --badge-unverified-bg: #64748b;
     --badge-icon-color: #ffffff;
 
     /* Merged pull-request label colors */
-    --pr-merged-bg: #2d1f4e;
-    --pr-merged-text: #a371f7;
+    --pr-merged-bg: rgba(167, 139, 250, 0.18);
+    --pr-merged-text: #c4b5fd;
 
-    /* Ref label colors - dark mode (semi-transparent backgrounds) */
-    --ref-local-bg: rgba(115, 184, 117, 0.18);   /* Subtle green */
-    --ref-local-text: #8cc98e;
-    --ref-remote-bg: rgba(110, 158, 207, 0.18);  /* Subtle blue */
-    --ref-remote-text: #8ab4d9;
-    --ref-tag-bg: rgba(212, 165, 90, 0.18);      /* Subtle gold */
-    --ref-tag-text: #d4b46a;
-    --ref-head-bg: rgba(207, 113, 113, 0.18);    /* Subtle coral */
-    --ref-head-text: #cf9191;
+    /* Ref label colors - dark mode */
+    --ref-local-bg: rgba(45, 212, 191, 0.16);
+    --ref-local-text: #2dd4bf;
+    --ref-remote-bg: rgba(56, 189, 248, 0.16);
+    --ref-remote-text: #38bdf8;
+    --ref-tag-bg: rgba(245, 158, 11, 0.16);
+    --ref-tag-text: #fbbf24;
+    --ref-tag-annotated-bg: rgba(245, 158, 11, 0.26);
+    --ref-tag-annotated-text: #fcd34d;
+    --ref-tag-version-bg: rgba(167, 139, 250, 0.20);
+    --ref-tag-version-text: #c4b5fd;
+    --ref-head-bg: #0d9488;
+    --ref-head-text: #ffffff;
   }
 }
 
-/* Dark Theme - Manual override via data-theme attribute */
+/* Dark Theme - Manual override via data-theme attribute (Option 1: Deep Slate & Teal Precision) */
 :root[data-theme="dark"] {
-  --color-bg-primary: #1e1e1e;
-  --color-bg-secondary: #252526;
-  --color-bg-tertiary: #2d2d30;
-  --color-bg-hover: #3c3c3c;
-  --color-bg-selected: #094771;
+  --color-bg-primary: #0b1120;
+  --color-bg-secondary: #0f172a;
+  --color-bg-tertiary: #1e293b;
+  --color-bg-hover: #243044;
+  --color-bg-selected: rgba(45, 212, 191, 0.12);
 
-  --color-text-primary: #e4e4e4;
-  --color-text-secondary: #a0a0a0;
-  --color-text-tertiary: #808080;
-  --color-text-muted: #6e6e6e;
-  --color-text-inverse: #1e1e1e;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #94a3b8;
+  --color-text-tertiary: #64748b;
+  --color-text-muted: #7c8ba1;
+  --color-text-inverse: #ffffff;
 
-  --color-border: #3c3c3c;
-  --color-border-strong: #505050;
+  --color-border: #334155;
+  --color-border-strong: #475569;
 
-  --color-primary: #4fc3f7;
-  --color-primary-hover: #81d4fa;
-  --color-primary-light: #0d3a58;
+  --color-primary: #0d9488;
+  --color-primary-hover: #14b8a6;
+  --color-primary-light: #115e59;
+  --color-primary-ink: #2dd4bf;
 
-  --color-success-bg: rgba(52, 168, 83, 0.2);
-  --color-warning-bg: rgba(251, 188, 4, 0.2);
-  --color-error-bg: rgba(234, 67, 53, 0.2);
-  --color-info-bg: rgba(66, 133, 244, 0.2);
+  --color-accent: #2dd4bf;
+  --color-accent-hover: #5eead4;
+  --color-accent-bg: rgba(45, 212, 191, 0.14);
 
-  --color-diff-add-bg: rgba(52, 168, 83, 0.2);
-  --color-diff-add-line-bg: rgba(52, 168, 83, 0.3);
-  --color-diff-del-bg: rgba(234, 67, 53, 0.2);
-  --color-diff-del-line-bg: rgba(234, 67, 53, 0.3);
-  --color-diff-ws-bg: rgba(234, 179, 8, 0.15);
-  --color-diff-ws-highlight: rgba(234, 179, 8, 0.4);
+  --color-success: #10b981;
+  --color-success-bg: rgba(16, 185, 129, 0.16);
+  --color-warning: #f59e0b;
+  --color-warning-bg: rgba(245, 158, 11, 0.16);
+  --color-error: #f43f5e;
+  --color-error-bg: rgba(244, 63, 94, 0.16);
+  --color-info: #38bdf8;
+  --color-info-bg: rgba(56, 189, 248, 0.16);
 
-  --color-primary-bg: rgba(79, 195, 247, 0.15);
+  --color-diff-add-bg: rgba(16, 185, 129, 0.14);
+  --color-diff-add-line-bg: rgba(16, 185, 129, 0.26);
+  --color-diff-del-bg: rgba(244, 63, 94, 0.14);
+  --color-diff-del-line-bg: rgba(244, 63, 94, 0.26);
+  --color-diff-ws-bg: rgba(245, 158, 11, 0.15);
+  --color-diff-ws-highlight: rgba(245, 158, 11, 0.38);
+
+  --color-primary-bg: rgba(45, 212, 191, 0.12);
+
+  --gn-focus-ring-color: #2dd4bf;
 
   /* GitTab Visual Button & Icon Tokens - Dark Theme (manual) */
-  --btn-border-hover: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
-  --btn-surface-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-hover));
-  --btn-surface-active: color-mix(in srgb, var(--color-primary) 18%, var(--color-bg-tertiary));
-  --btn-primary-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 86%, #ffffff) 0%, var(--color-primary) 100%);
-  --btn-primary-hover-gradient: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-hover) 90%, #ffffff) 0%, var(--color-primary-hover) 100%);
-  --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --btn-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.32);
-  --btn-danger-bg: color-mix(in srgb, var(--color-error) 10%, transparent);
+  --btn-border-hover: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+  --btn-surface-hover: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-hover));
+  --btn-surface-active: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg-tertiary));
+  --btn-primary-gradient: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+  --btn-primary-hover-gradient: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+  --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --btn-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.36);
+  --btn-danger-bg: color-mix(in srgb, var(--color-error) 12%, transparent);
   --btn-danger-border: color-mix(in srgb, var(--color-error) 45%, var(--color-border));
-  --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 18%, transparent);
+  --btn-danger-hover-bg: color-mix(in srgb, var(--color-error) 20%, transparent);
 
   /* Toggle switch */
-  --toggle-knob-color: #e4e4e4;
+  --toggle-knob-color: #f8fafc;
 
-  /* Graph Colors - muted, harmonious palette */
-  --color-branch-1: #6e9ecf;  /* Muted blue */
-  --color-branch-2: #73b875;  /* Muted green */
-  --color-branch-3: #cf7171;  /* Muted coral */
-  --color-branch-4: #d4a55a;  /* Muted gold */
-  --color-branch-5: #a88cc4;  /* Muted purple */
-  --color-branch-6: #5bb5b5;  /* Muted teal */
-  --color-branch-7: #cc8866;  /* Muted peach */
-  --color-branch-8: #8eb86e;  /* Muted sage */
-  --color-branch-9: #c980ac;  /* Muted pink */
-  --color-branch-10: #6bb2a4; /* Muted sea green */
-  --color-branch-11: #8a92cf; /* Muted indigo */
-  --color-branch-12: #b3927f; /* Muted brown */
-  --color-branch-13: #b0b16a; /* Muted olive */
-  --color-branch-14: #8fa3ae; /* Muted blue-grey */
-  --color-branch-15: #d4c05a; /* Muted yellow */
-  --color-branch-16: #9d86c9; /* Muted violet */
+  /* Graph Colors - 16 distinct entries harmonized for dark Slate backgrounds */
+  --color-branch-1: #2dd4bf;
+  --color-branch-2: #38bdf8;
+  --color-branch-3: #10b981;
+  --color-branch-4: #f59e0b;
+  --color-branch-5: #a78bfa;
+  --color-branch-6: #fb7185;
+  --color-branch-7: #22d3ee;
+  --color-branch-8: #fb923c;
+  --color-branch-9: #f472b6;
+  --color-branch-10: #4ade80;
+  --color-branch-11: #818cf8;
+  --color-branch-12: #c084fc;
+  --color-branch-13: #facc15;
+  --color-branch-14: #94a3b8;
+  --color-branch-15: #60a5fa;
+  --color-branch-16: #f43f5e;
 
   /* Graph node/text colors */
-  --graph-text-color: #c8c8c8;
-  --graph-text-secondary: #909090;
+  --graph-text-color: #f1f5f9;
+  --graph-text-secondary: #94a3b8;
   --graph-selected-color: #ffffff;
-  --graph-hover-color: #e0e0e0;
-  --graph-node-text: #1a1520;
+  --graph-hover-color: #e2e8f0;
+  --graph-node-text: #0b1120;
 
-  /* Graph row highlight washes - light-on-dark for the dark theme */
-  --graph-row-selected-bg: rgba(255, 255, 255, 0.15);
-  --graph-row-hovered-bg: rgba(255, 255, 255, 0.05);
+  /* Graph row highlight washes - teal/slate on dark */
+  --graph-row-selected-bg: rgba(45, 212, 191, 0.13);
+  --graph-row-hovered-bg: rgba(148, 163, 184, 0.07);
 
   /* Graph stats column (+/-) colors */
-  --graph-stat-additions: #3fb950;
-  --graph-stat-deletions: #f85149;
+  --graph-stat-additions: #10b981;
+  --graph-stat-deletions: #f43f5e;
 
   /* Signature badge colors */
-  --badge-verified-bg: #238636;
-  --badge-unverified-bg: #8b949e;
+  --badge-verified-bg: #059669;
+  --badge-unverified-bg: #64748b;
   --badge-icon-color: #ffffff;
 
   /* Merged pull-request label colors */
-  --pr-merged-bg: #2d1f4e;
-  --pr-merged-text: #a371f7;
+  --pr-merged-bg: rgba(167, 139, 250, 0.18);
+  --pr-merged-text: #c4b5fd;
 
-  /* Ref label colors - dark mode (semi-transparent backgrounds) */
-  --ref-local-bg: rgba(115, 184, 117, 0.18);   /* Subtle green */
-  --ref-local-text: #8cc98e;
-  --ref-remote-bg: rgba(110, 158, 207, 0.18);  /* Subtle blue */
-  --ref-remote-text: #8ab4d9;
-  --ref-tag-bg: rgba(212, 165, 90, 0.18);      /* Subtle gold */
-  --ref-tag-text: #d4b46a;
-  --ref-head-bg: rgba(207, 113, 113, 0.18);    /* Subtle coral */
-  --ref-head-text: #cf9191;
+  /* Ref label colors - dark mode */
+  --ref-local-bg: rgba(45, 212, 191, 0.16);
+  --ref-local-text: #2dd4bf;
+  --ref-remote-bg: rgba(56, 189, 248, 0.16);
+  --ref-remote-text: #38bdf8;
+  --ref-tag-bg: rgba(245, 158, 11, 0.16);
+  --ref-tag-text: #fbbf24;
+  --ref-tag-annotated-bg: rgba(245, 158, 11, 0.26);
+  --ref-tag-annotated-text: #fcd34d;
+  --ref-tag-version-bg: rgba(167, 139, 250, 0.20);
+  --ref-tag-version-text: #c4b5fd;
+  --ref-head-bg: #0d9488;
+  --ref-head-text: #ffffff;
 }
 
 /* Base Reset */
@@ -448,12 +487,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.3);
+  background: rgba(100, 116, 139, 0.35);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 128, 0.5);
+  background: rgba(100, 116, 139, 0.55);
 }
 
 ::-webkit-scrollbar-corner {
@@ -463,7 +502,7 @@ body {
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(128, 128, 128, 0.3) transparent;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
 }
 
 /* Keyboard focus ring for light-DOM chrome (anything rendered outside a Lit

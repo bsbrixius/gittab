@@ -74,7 +74,7 @@ export const focusRingStyles = css`
   [role='checkbox']:focus-visible,
   [role='switch']:focus-visible {
     outline: var(--gn-focus-ring-width, 2px) solid
-      var(--gn-focus-ring-color, var(--color-primary, #1a73e8)) !important;
+      var(--gn-focus-ring-color, var(--color-accent, var(--color-primary, #0d9488))) !important;
     outline-offset: var(--gn-focus-ring-offset, 2px) !important;
   }
 
@@ -92,7 +92,7 @@ export const focusRingStyles = css`
      shadow root, so they get a matching inset ring here. */
   :host([tabindex]:not([tabindex='-1']):focus-visible) {
     outline: var(--gn-focus-ring-width, 2px) solid
-      var(--gn-focus-ring-color, var(--color-primary, #1a73e8)) !important;
+      var(--gn-focus-ring-color, var(--color-accent, var(--color-primary, #0d9488))) !important;
     outline-offset: calc(-1 * var(--gn-focus-ring-width, 2px)) !important;
   }
 
@@ -280,7 +280,7 @@ export const sharedStyles = css`
 
   /* Link reset */
   a {
-    color: var(--color-primary);
+    color: var(--color-accent, var(--color-primary));
     text-decoration: none;
   }
 
@@ -469,7 +469,7 @@ export const inputStyles = css`
 
   .input:focus {
     outline: none;
-    border-color: var(--color-primary);
+    border-color: var(--color-accent, var(--color-primary));
   }
 
   .input::placeholder {
