@@ -1,22 +1,22 @@
-# Copilot Instructions for Gitnado
+# Copilot Instructions for GitTab
 
 ## Project Overview
 
-Gitnado is a modern, cross-platform Git GUI client built with **Tauri 2.0**, **Lit** (web components), and **Rust**. It's designed to be a fast, privacy-first alternative to existing Git clients with no telemetry, no account requirements, and offline-first operation.
+GitTab is a modern, cross-platform Git GUI client built with **Tauri 2.0**, **Lit** (web components), and **Rust**. It's designed to be a fast, privacy-first alternative to existing Git clients with no telemetry, no account requirements, and offline-first operation.
 
 ### Key Technologies & Versions
 
-- **Frontend**: TypeScript 5.3+, Lit 3.3+, Vite 7.3+
-- **Backend**: Rust 1.70+, Tauri 2.0
-- **Git Operations**: libgit2 (via git2-rs 0.20) for core operations, system Git for complex tasks
-- **State Management**: Zustand 5.0+
+- **Frontend**: TypeScript 6.0+, Lit 3.3+, Vite 8.4+
+- **Backend**: Rust 1.95+, Tauri 2.0
+- **Git Operations**: libgit2 (via git2-rs 0.21) for core operations, system Git for complex tasks
+- **State Management**: Zustand 5.1+
 - **Testing**: Web Test Runner, Playwright (E2E)
 - **Build System**: Vite (frontend), Cargo (backend)
 
 ## Repository Structure
 
 ```
-gitnado/
+gittab/
 ├── src/                      # Frontend (TypeScript/Lit)
 │   ├── components/           # UI web components
 │   │   ├── common/           # Shared components (buttons, inputs, etc.)
@@ -54,7 +54,7 @@ gitnado/
 ### Prerequisites
 
 1. **Node.js** 20+ (for frontend development)
-2. **Rust** 1.70+ (install via [rustup](https://rustup.rs/))
+2. **Rust** 1.95+ (install via [rustup](https://rustup.rs/))
 3. **System Git** 2.20+ (required for advanced Git operations)
 
 ### Platform-Specific Dependencies
@@ -84,8 +84,8 @@ Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cp
 
 ```bash
 # Clone the repository
-git clone https://github.com/hegsie/gitnado.git
-cd Gitnado
+git clone https://github.com/bsbrixius/gittab.git
+cd gittab
 
 # Install frontend dependencies
 npm install
@@ -174,7 +174,7 @@ grep -rn "_[a-z]*:" src/types/api.types.ts | grep -v "//"
 2. **Type Safety**:
    - Use explicit types, avoid `any` (warnings allowed with justification)
    - Enable strict mode TypeScript checks
-   - Use TypeScript 5.3+ features
+   - Use TypeScript 6.0+ features
 
 3. **Import Paths**: Use path aliases defined in `tsconfig.json`
    - `@/*` for `src/*`
@@ -199,7 +199,7 @@ grep -rn "_[a-z]*:" src/types/api.types.ts | grep -v "//"
 
 ### Rust/Backend
 
-1. **Rust Edition**: 2021, minimum version 1.70
+1. **Rust Edition**: 2021, minimum version 1.95
 
 2. **Code Style**:
    - Run `cargo fmt` to auto-format

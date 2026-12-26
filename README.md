@@ -24,8 +24,8 @@ GitTab combines a two-row **Workspace Bar + Repository Tabs** layout, a Fork-sty
 - [Roadmap](#roadmap)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
-- [Contributing](#contributing)
 - [Community & Support](#community--support)
+- [Contributing](#contributing)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
 
@@ -38,7 +38,7 @@ GitTab is built for developers who value **privacy, performance, and control**:
 - **🆓 Free & Open Source**: MIT licensed, no account required, no subscription fees, no feature paywalls.
 - **🌐 Cross-Platform**: Native apps for macOS, Windows, and Linux with consistent UX.
 - **🚫 Offline-First**: Works perfectly without an internet connection. Network operations only when you explicitly push/pull/fetch. The one optional exception is author avatars, which are off by default and fetched from Gravatar only if you turn them on — and never while Offline Mode is enabled.
-- **🤖 AI-Powered**: Local or cloud-based AI for commit message generation - choose from embedded local model (runs on your machine with GPU acceleration), Ollama, LM Studio, OpenAI, Anthropic, or GitHub Copilot.
+- **🤖 AI-Powered**: Local or cloud-based AI for commit message generation - choose from embedded local model (runs on your machine with GPU acceleration), Ollama, LM Studio, OpenAI, Anthropic, GitHub Copilot, or Google Gemini.
 - **🔧 Full-Featured**: Supports advanced Git operations like interactive rebase, cherry-pick, worktrees, submodules, and more.
 
 ### How is it Different?
@@ -65,17 +65,17 @@ GitTab is built for developers who value **privacy, performance, and control**:
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/main-window.png" alt="Main Window" width="800">
+  <img src="docs/screenshots/main-window.png" alt="GitTab Main Window (Dark Theme)" width="800">
 </p>
 
 <details>
 <summary>More Screenshots</summary>
 
-### Commit Graph
-<img src="docs/screenshots/commit-graph.png" alt="Commit Graph" width="800">
+### Light Theme
+<img src="docs/screenshots/light-theme.png" alt="GitTab Light Theme" width="800">
 
-### Diff Viewer
-<img src="docs/screenshots/diff-viewer.png" alt="Diff Viewer" width="800">
+### Repository Manager (Ctrl+T)
+<img src="docs/screenshots/repository-manager.png" alt="GitTab Repository Manager" width="800">
 
 </details>
 
@@ -83,7 +83,7 @@ GitTab is built for developers who value **privacy, performance, and control**:
 
 ### Workspaces & Repository Management
 - **Two-Row Workspace & Repository Tabs** - dedicated color-coded Workspace Bar ("All" + named workspaces with inline color picker and repo counts) above the repository tab strip
-- **Fork-Style Repository Manager (`Ctrl+T`)** - deep-scans one or more saved root folders (e.g. `C:\Development`) with configurable scan depth (`1–8`), instant cached reopening, live fuzzy filtering, subfolder grouping, and automatic addition to the active named workspace
+- **Fork-Style Repository Manager (`Ctrl+T`)** - deep-scans one or more saved root folders (e.g. `C:\Development`) with configurable scan depth (`1–8`), instant cached reopening, live fuzzy filtering, a collapsible `Recent` section and folder tree with tri-state checkboxes for bulk add/open into the active workspace
 - **Quick Workspace Switcher (`Ctrl+K`)** - palette-style fuzzy switcher across "All" and saved workspaces with `Alt+0`–`Alt+9` shortcut hints
 - **Workspace Bar Batch Sync** - one-click **Fetch All** and **Pull All** directly in the workspace bar (and Workspace Manager dialog) with per-repo ref locking, remote checks, offline-gate awareness, and background tab badge hydration
 - **Per-Workspace Tab History** - `Ctrl+W` closes the active tab (safely isolated from the embedded terminal and open modals) and `Ctrl+Shift+T` reopens recently closed tabs per workspace
@@ -132,6 +132,7 @@ GitTab is built for developers who value **privacy, performance, and control**:
 - **Commit Search** - search by message, author, SHA, file path, or date range
 - **Undo/Redo** - visual reflog browser for recovering previous states
 - **Keyboard Shortcuts** - comprehensive keyboard navigation with vim-style support
+- **Reorderable Left Sidebar** - right-click any sidebar section (`Branches`, `Worktrees`, `Stashes`, `Tags`, `Pull Requests`, `Git Flow`) to move it up or down, with your custom order persisted across sessions
 - **Drag & Drop** - drag branches to merge/rebase, drag files to stage/unstage
 
 ### Tags & Stashes
@@ -142,7 +143,7 @@ GitTab is built for developers who value **privacy, performance, and control**:
 - Diff viewer with syntax highlighting (Shiki)
 - **Image Diff Viewer** - compare images with 4 modes (side-by-side, onion-skin, swipe, difference)
 - Blame view with author attribution
-- Dark and light themes
+- Paired PallQa Teal & Slate dark and light themes
 - Syntax highlighting theme options
 
 ### Advanced Git Operations
@@ -187,10 +188,10 @@ GitTab is built for developers who value **privacy, performance, and control**:
 - **Commit Message Generation** - generate conventional commit messages from staged diffs
 - **AI Merge Conflict Resolution** - per-conflict and batch AI suggestions with explanations in the 3-way merge editor
 - **Automatic Changelog Generation** - AI-powered release notes from commit history between any two refs
-- **Semantic Search** - embedding-based commit search using ONNX Runtime and sqlite-vec vector storage
+- **Semantic Search** - embedding-based commit search using Candle (pure Rust) and sqlite-vec vector storage
 - **MCP Server** - Model Context Protocol server exposing Git tools for external AI tools (Cursor, VS Code, etc.), protected by a generated access token that every client must send as `Authorization: Bearer <token>` (copy the token and a ready-made client configuration from Settings → MCP Server)
 - **7 AI Providers** - Ollama, LM Studio, OpenAI, Anthropic, GitHub Copilot, Google Gemini, and embedded local inference
-- **Adaptive Model Selection** - detects system VRAM/GPU and recommends optimal model (4 curated models)
+- **Adaptive Model Selection** - detects system VRAM/GPU and recommends optimal model (curated local GGUF catalog)
 - **Embedded LLM (Default)** - runs entirely on your machine with Metal (macOS) or CUDA (Windows/Linux) GPU acceleration
 - **Offline-First** - default embedded model and local providers work completely offline
 - **Auto-Detection** - automatically discovers local LLM providers (Ollama, LM Studio)
@@ -308,7 +309,7 @@ Production builds are output to `src-tauri/target/release/bundle/`.
 3. **Explore the Interface**:
    - **Workspace Bar**: Switch between "All" and named workspaces, customize workspace colors, and run **Fetch All / Pull All**
    - **Repository Tabs**: Keep multiple repositories open side by side with status dots and ahead/behind badges
-   - **Left Sidebar**: Navigate between branches, tags, remotes, and stashes
+   - **Left Sidebar**: Navigate between `Branches`, `Worktrees`, `Stashes`, `Tags`, `Pull Requests`, and `Git Flow` (right-click any section to reorder)
    - **Center Panel**: View commit history with interactive graph
    - **Right Sidebar**: See changes, stage files, and write commit messages
    - **Bottom Panel**: View diffs with syntax highlighting
@@ -408,7 +409,8 @@ gittab/
 │
 ├── e2e/                    # End-to-end tests (Playwright)
 │   └── tests/              # E2E test specs
-├── plan/                   # Technical documentation
+├── scripts/                # Contract tests and build scripts
+├── eslint-rules/           # Custom ESLint rules
 ├── docs/                   # Additional documentation
 └── .github/workflows/      # CI/CD pipelines
 ```
@@ -427,7 +429,7 @@ GitTab uses a **multi-process architecture** powered by Tauri:
 - **System Git** (via shell) for complex operations (rebase, submodules) to avoid libgit2 limitations
 - **Zustand** for reactive state management on the frontend
 - **SQLite** for caching repository metadata and indexing
-- **AI Providers** (llama-cpp-2) for embedded local LLM, with support for external providers (Ollama, LM Studio, OpenAI, Anthropic, GitHub Copilot)
+- **AI Providers** (llama-cpp-2) for embedded local LLM, with support for external providers (Ollama, LM Studio, OpenAI, Anthropic, GitHub Copilot, Google Gemini)
 
 ### Development Workflow
 
@@ -510,7 +512,7 @@ it, or add a locale.
 ### Additional Tools
 
 - **Git**: [libgit2](https://libgit2.org/) for core operations, system Git for advanced features
-- **AI Models**: 4 curated models with adaptive selection (Gemma 3, Llama 3.2, Phi-4), supports Ollama, LM Studio, OpenAI, Anthropic, GitHub Copilot, Google Gemini
+- **AI Models**: Curated local GGUF catalog with adaptive selection (Gemma 3, Llama 3.2, Phi-4, Qwen 2.5 Coder), supports Ollama, LM Studio, OpenAI, Anthropic, GitHub Copilot, Google Gemini
 - **Testing**: [Web Test Runner](https://modern-web.dev/docs/test-runner/overview/), [Playwright](https://playwright.dev/)
 - **Build**: [Vite](https://vitejs.dev/) for frontend, [Cargo](https://doc.rust-lang.org/cargo/) for backend
 - **CI/CD**: GitHub Actions for automated testing and releases
@@ -585,9 +587,8 @@ See [.github/copilot-instructions.md](.github/copilot-instructions.md) for detai
 
 See [ROADMAP.md](ROADMAP.md) for planned features including:
 
-- Semantic git history search (natural language commit search)
-- AI-powered pre-commit code review ("Local Bouncer")
-- Predictive rebase with conflict preview ("Rebase Pilot")
+- Unified multi-provider PR/issue Launchpad inbox
+- Shareable signed patches and bundles
 - Plugin/extension system
 - Additional workflow templates (GitHub Flow, GitLab Flow)
 
@@ -595,19 +596,7 @@ See [ROADMAP.md](ROADMAP.md) for planned features including:
 
 ### AI Commit Message Generation
 
-GitTab supports multiple AI providers for commit message generation. By default, it uses an embedded LLM that runs locally on your machine. On first use, it downloads a ~2GB model file. You can also configure local providers (Ollama, LM Studio) or cloud providers (OpenAI, Anthropic, GitHub Copilot) in Settings > AI Providers.
-
-**macOS GPU Issues**: If the app crashes when generating commit messages, you may need to adjust GPU settings:
-
-```bash
-# Run with CPU-only inference (slower but stable)
-GITNADO_GPU_LAYERS=0 /Applications/GitTab.app/Contents/MacOS/GitTab
-
-# Or reduce GPU layers (try 16, 8, etc.)
-GITNADO_GPU_LAYERS=16 /Applications/GitTab.app/Contents/MacOS/GitTab
-```
-
-This is a known issue with Metal GPU buffer allocation on some macOS configurations. See [llama.cpp#16266](https://github.com/ggml-org/llama.cpp/issues/16266) for details.
+GitTab supports multiple AI providers for commit message generation. By default, it uses an embedded LLM that runs locally on your machine with adaptive model selection from its curated GGUF catalog. You can also configure local providers (Ollama, LM Studio) or cloud providers (OpenAI, Anthropic, GitHub Copilot, Google Gemini) in Settings > AI Providers.
 
 **Model Storage**: The AI model is stored in:
 - macOS: `~/Library/Application Support/com.gittab.desktop/models/`
@@ -649,16 +638,13 @@ A: GitTab works with any Git remote (GitHub, GitLab, Bitbucket, Azure DevOps, se
 ### AI Features
 
 **Q: How does the AI commit message generation work?**  
-A: GitTab supports multiple AI providers. By default, it uses an embedded local LLM ([Tavernari/git-commit-message](https://huggingface.co/Tavernari/git-commit-message)) that runs entirely on your machine. You can also configure local providers (Ollama, LM Studio) or cloud providers (OpenAI, Anthropic, GitHub Copilot). The AI analyzes your staged changes and generates [conventional commit messages](https://www.conventionalcommits.org/) (e.g., `feat:`, `fix:`, `docs:`). The embedded model (~2GB) downloads once on first use.
+A: GitTab supports multiple AI providers. By default, it uses an embedded local LLM chosen adaptively for your hardware's VRAM/RAM from a curated catalog of GGUF models (Gemma 3, Llama 3.2, Phi-4, and Qwen 2.5 Coder) that runs entirely on your machine. You can also configure local providers (Ollama, LM Studio) or cloud providers (OpenAI, Anthropic, GitHub Copilot, Google Gemini). The AI analyzes your staged changes and generates [conventional commit messages](https://www.conventionalcommits.org/) (e.g., `feat:`, `fix:`, `docs:`).
 
 **Q: Do I need an internet connection for AI features?**  
-A: It depends on which AI provider you use. The embedded model and local providers (Ollama, LM Studio) work completely offline after the initial model download (~2GB for embedded model). Cloud-based providers (OpenAI, Anthropic, GitHub Copilot) require an active internet connection.
+A: It depends on which AI provider you use. The embedded model and local providers (Ollama, LM Studio) work completely offline after the initial model download. Cloud-based providers (OpenAI, Anthropic, GitHub Copilot, Google Gemini) require an active internet connection.
 
 **Q: Can I use my own AI backend (Ollama, LM Studio)?**  
-A: Yes! GitTab supports multiple AI providers including local providers (Ollama, LM Studio) and cloud-based providers (OpenAI, Anthropic, GitHub Copilot). The application auto-detects local providers and allows you to configure them in settings.
-
-**Q: Why does AI generation crash on my Mac?**  
-A: This is a known issue with Metal GPU buffer allocation on some macOS configurations. See [Troubleshooting](#troubleshooting) for workarounds (CPU-only mode or reduced GPU layers).
+A: Yes! GitTab supports multiple AI providers including local providers (Ollama, LM Studio) and cloud-based providers (OpenAI, Anthropic, GitHub Copilot, Google Gemini). The application auto-detects local providers and allows you to configure them in settings.
 
 ### Privacy & Security
 
@@ -677,7 +663,7 @@ A: Yes! GitTab has full support for GPG signing of commits and tags, including k
 ### Platform-Specific
 
 **Q: Why isn't there an installer for my Linux distribution?**  
-A: GitTab provides `.deb` packages (Debian/Ubuntu) and `.AppImage` (universal). Additional formats (Flatpak, Snap, RPM) are on the roadmap.
+A: GitTab provides `.deb` packages (Debian/Ubuntu), `.rpm` packages (Fedora/RHEL/openSUSE), and `.AppImage` (universal). Additional formats (Flatpak, Snap) are future candidates.
 
 **Q: Does GitTab work on Apple Silicon (M1/M2/M3)?**  
 A: Yes! GitTab builds are Apple Silicon (ARM64) only — Metal GPU acceleration for AI features works out of the box. There is no Intel or universal build, and none is planned: Apple is winding down Intel support across macOS.
@@ -690,7 +676,6 @@ A: Not currently. GitTab only supports x64 Windows. ARM64 Windows support may be
 ### Getting Help
 
 - **GitHub Issues**: Report bugs or request features at [github.com/bsbrixius/gittab/issues](https://github.com/bsbrixius/gittab/issues)
-- **GitHub Discussions**: Ask questions, share tips, or discuss the project at [github.com/bsbrixius/gittab/discussions](https://github.com/bsbrixius/gittab/discussions)
 - **Documentation**: Check the [docs/](docs/) folder for guides and technical documentation
 
 ### Reporting Issues
@@ -728,8 +713,8 @@ Contributions are welcome! GitTab is built by the community, for the community.
 - **Documentation**: Improve README, docs, or code comments
 - **Testing**: Report bugs, test pre-releases, or add test coverage
 - **Design**: Suggest UI/UX improvements or create mockups
-- **Translations**: Help translate GitTab (i18n coming soon)
-- **Community**: Help others in Discussions or answer issues
+- **Translations**: Help improve or add `@lit/localize` translations (English and French are currently shipped; see [docs/localisation.md](docs/localisation.md))
+- **Community**: Help others by triaging or answering issues on GitHub
 
 ### Development Setup
 
@@ -814,7 +799,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 GitTab stands on the shoulders of giants. We're grateful to these projects and communities:
 
-- **[Gitnado](https://github.com/hegsie/gitnado)** - Upstream project that GitTab builds upon
 - **[libgit2](https://libgit2.org/)** - The Git library powering core operations
 - **[Tauri](https://tauri.app/)** - For making cross-platform desktop apps accessible with Rust and web technologies
 - **[Lit](https://lit.dev/)** - Lightweight web components framework
