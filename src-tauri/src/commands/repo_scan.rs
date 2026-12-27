@@ -188,6 +188,12 @@ fn is_gitfile_entry(dir: &Path) -> bool {
 /// scan visits thousands of directories and must not pay for a repository
 /// open on each one.
 fn is_bare_repository(dir: &Path) -> bool {
+    if dir
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(".git"))
+    {
+        return false;
+    }
     dir.join("HEAD").is_file() && dir.join("objects").is_dir() && dir.join("refs").is_dir()
 }
 
@@ -393,6 +399,12 @@ pub fn scan_directory_for_repositories(
             let child = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
 
+            // Skip hidden directories (including `.git` itself) and heavy
+            // dependency/build dirs before inspecting for bare or nested repos.
+            if should_skip_directory(&name) {
+                continue;
+            }
+
             // Skip Git submodules (declared in .gitmodules or .git file) and
             // linked Git worktrees (.git file).
             if submodule_paths.contains(&child) || is_gitfile_entry(&child) {
@@ -414,16 +426,13 @@ pub fn scan_directory_for_repositories(
                 // Descend into non-bare standalone repos so nested standalone
                 // repositories inside them (e.g. `_base/pra-quando-api`) are
                 // discovered too, while still respecting skip dirs and depth.
-                if !is_bare && !should_skip_directory(&name) && depth + 1 < options.max_depth {
+                if !is_bare && depth + 1 < options.max_depth {
                     collect_submodule_paths(&child, &mut submodule_paths);
                     repo_interior_queue.push_back((child, depth + 1));
                 }
                 continue;
             }
 
-            if should_skip_directory(&name) {
-                continue;
-            }
             if depth + 1 < options.max_depth {
                 if inside_repo {
                     repo_interior_queue.push_back((child, depth + 1));
@@ -540,7 +549,10 @@ mod tests {
         let dir = relative
             .split('/')
             .fold(root.to_path_buf(), |path, part| path.join(part));
-        fs::create_dir_all(dir.join(".git")).unwrap();
+        let git = dir.join(".git");
+        fs::create_dir_all(git.join("objects")).unwrap();
+        fs::create_dir_all(git.join("refs")).unwrap();
+        fs::write(git.join("HEAD"), "ref: refs/heads/main\n").unwrap();
         dir
     }
 
@@ -973,5 +985,30 @@ mod tests {
         let clamped = 10_000_usize.clamp(1, MAX_ALLOWED_DEPTH);
         assert_eq!(clamped, MAX_ALLOWED_DEPTH);
         assert_eq!(0_usize.clamp(1, MAX_ALLOWED_DEPTH), 1);
+    }
+
+    #[tokio::test]
+    async fn never_reports_a_repositorys_own_dot_git_directory_as_bare() {
+        let tmp = TempDir::new().unwrap();
+        let parent = make_repo(tmp.path(), "PraQuando/_base");
+        let child = make_repo(&parent, "pra-quando-api");
+
+        let result = scan(tmp.path(), ScanOptions::default());
+        let mut expected = vec![parent.display().to_string(), child.display().to_string()];
+        expected.sort();
+        assert_eq!(paths(&result), expected);
+        assert!(
+            result
+                .repositories
+                .iter()
+                .all(|r| r.name != ".git" && !r.is_bare),
+            "internal .git folders must never appear as bare repositories"
+        );
+
+        let classified = classify_repository_path(parent.join(".git").display().to_string())
+            .await
+            .unwrap();
+        assert!(!classified.is_repository);
+        assert!(!classified.is_bare);
     }
 }

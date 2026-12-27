@@ -198,7 +198,34 @@ describe('repository-manager.store', () => {
       expect(next.maxDepth).to.equal(4);
     });
 
-    it('persists state under gittab-repository-manager v2', () => {
+    it('strips stray internal .git entries from cached scan results', () => {
+      repositoryManagerStore.getState().setRootScanResult(
+        'C:\\Development',
+        makeScanResult({
+          root: 'C:\\Development',
+          repositories: [
+            { path: 'C:\\Development\\PraQuando\\_base', name: '_base', isBare: false },
+            { path: 'C:\\Development\\PraQuando\\_base\\.git', name: '.git', isBare: true },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\pra-quando-api',
+              name: 'pra-quando-api',
+              isBare: false,
+            },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\pra-quando-api\\.git',
+              name: '.git',
+              isBare: true,
+            },
+          ],
+        }),
+      );
+
+      const cached =
+        repositoryManagerStore.getState().scanCache[normalizeRepoPathKey('C:\\Development')];
+      expect(cached.repositories.map((r) => r.name)).to.deep.equal(['_base', 'pra-quando-api']);
+    });
+
+    it('persists state under gittab-repository-manager v3', () => {
       const store = repositoryManagerStore.getState();
       store.addRootFolder('/code');
       store.setMaxDepth(6);
@@ -206,23 +233,26 @@ describe('repository-manager.store', () => {
       const raw = localStorage.getItem('gittab-repository-manager');
       expect(raw).to.be.a('string');
       const parsed = JSON.parse(raw!);
-      expect(parsed.version).to.equal(2);
+      expect(parsed.version).to.equal(3);
       expect(parsed.state.rootFolders).to.deep.equal(['/code']);
       expect(parsed.state.maxDepth).to.equal(6);
     });
 
-    it('migrates v1 persisted state by preserving rootFolders/maxDepth and clearing scanCache', async () => {
+    it('migrates v2 persisted state by preserving rootFolders/maxDepth and clearing scanCache', async () => {
       localStorage.setItem(
         'gittab-repository-manager',
         JSON.stringify({
-          version: 1,
+          version: 2,
           state: {
             rootFolders: ['C:\\Development'],
             maxDepth: 5,
             scanCache: {
               'c:/development': {
                 root: 'C:\\Development',
-                repositories: [{ path: 'C:\\Development\\app', name: 'app', isBare: false }],
+                repositories: [
+                  { path: 'C:\\Development\\app', name: 'app', isBare: false },
+                  { path: 'C:\\Development\\app\\.git', name: '.git', isBare: true },
+                ],
                 scannedAt: 123,
                 scannedDirectories: 10,
                 truncated: false,

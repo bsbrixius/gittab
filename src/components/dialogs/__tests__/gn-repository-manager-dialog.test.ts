@@ -1246,5 +1246,74 @@ describe('gn-repository-manager-dialog', () => {
       const repoNames = queryAll(el, '.repo-item .repo-name').map((n) => n.textContent?.trim());
       expect(repoNames).to.deep.equal(['pra-quando-api']);
     });
+
+    it('ignores stray .git entries so leaf repos never turn into [repo] 2 folders', async () => {
+      const store = repositoryManagerStore.getState();
+      store.reset();
+      store.addRootFolder('C:\\Development');
+      // Simulate a stale unmigrated cache payload directly via setState (bypassing setRootScanResult filter).
+      repositoryManagerStore.setState({
+        scanCache: {
+          'c:/development': {
+            root: 'C:\\Development',
+            repositories: [
+              { path: 'C:\\Development\\PraQuando\\_base', name: '_base', isBare: false },
+              { path: 'C:\\Development\\PraQuando\\_base\\.git', name: '.git', isBare: true },
+              {
+                path: 'C:\\Development\\PraQuando\\_base\\pra-quando-api',
+                name: 'pra-quando-api',
+                isBare: false,
+              },
+              {
+                path: 'C:\\Development\\PraQuando\\_base\\pra-quando-api\\.git',
+                name: '.git',
+                isBare: true,
+              },
+              {
+                path: 'C:\\Development\\PraQuando\\_base\\pra-quando-app',
+                name: 'pra-quando-app',
+                isBare: false,
+              },
+              {
+                path: 'C:\\Development\\PraQuando\\_base\\pra-quando-app\\.git',
+                name: '.git',
+                isBare: true,
+              },
+            ],
+            scannedAt: Date.now(),
+            scannedDirectories: 50,
+            truncated: false,
+          },
+        },
+      });
+
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.open = true;
+      await el.updateComplete;
+
+      queryAll<HTMLElement>(el, '.folder-row')
+        .find((f) => f.querySelector('.folder-name')?.textContent?.trim() === 'PraQuando')!
+        .click();
+      await el.updateComplete;
+
+      const baseFolder = queryAll<HTMLElement>(el, '.folder-row').find(
+        (f) => f.querySelector('.folder-name')?.textContent?.trim() === '_base',
+      )!;
+      expect(baseFolder.querySelector('.badge-parent-repo')?.textContent?.trim()).to.equal('repo');
+      expect(baseFolder.querySelector('.folder-count')?.textContent?.trim()).to.equal('3');
+
+      baseFolder.click();
+      await el.updateComplete;
+
+      // No nested folder rows for pra-quando-api / pra-quando-app — they stay plain leaf repo items.
+      const subFolders = queryAll(el, '.folder-row .folder-name').map((n) => n.textContent?.trim());
+      expect(subFolders).to.deep.equal(['PraQuando', '_base']);
+
+      const repoNames = queryAll(el, '.repo-item .repo-name').map((n) => n.textContent?.trim());
+      expect(repoNames).to.deep.equal(['_base', 'pra-quando-api', 'pra-quando-app']);
+      expect(allText(el)).to.not.contain('.git');
+    });
   });
 });

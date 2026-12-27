@@ -141,12 +141,17 @@ export const repositoryManagerStore = createStore<RepositoryManagerState>()(
         if (!key) return;
 
         const cleanedRoot = cleanRootPath(result.root || root);
+        const repositories = result.repositories.filter((repo) => {
+          const name = repo.name.trim().toLowerCase();
+          const key = normalizeRepoPathKey(repo.path);
+          return name !== '.git' && key !== '.git' && !key.endsWith('/.git');
+        });
         set((state) => ({
           scanCache: {
             ...state.scanCache,
             [key]: {
               root: cleanedRoot,
-              repositories: result.repositories,
+              repositories,
               scannedAt: Date.now(),
               scannedDirectories: result.scannedDirectories,
               truncated: result.truncated,
@@ -181,13 +186,13 @@ export const repositoryManagerStore = createStore<RepositoryManagerState>()(
     }),
     {
       name: 'gittab-repository-manager',
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown, version: number) => {
         const prev = (persistedState ?? {}) as Partial<RepositoryManagerState>;
         return {
           rootFolders: Array.isArray(prev.rootFolders) ? prev.rootFolders : [],
-          // Clear v1 scanCache once so roots rescan with nested-repo discovery.
-          scanCache: version < 2 ? {} : (prev.scanCache ?? {}),
+          // Clear v1/v2 scanCache once so roots rescan without stray `.git` entries.
+          scanCache: version < 3 ? {} : (prev.scanCache ?? {}),
           maxDepth: clampScanMaxDepth(prev.maxDepth ?? DEFAULT_SCAN_MAX_DEPTH),
         } as RepositoryManagerState;
       },

@@ -1141,7 +1141,9 @@ export class GnRepositoryManagerDialog extends LitElement {
 
       for (const repo of cached.repositories) {
         const repoKey = normalizeRepoPathKey(repo.path);
-        if (!repoKey || seen.has(repoKey)) continue;
+        if (!repoKey || repoKey === '.git' || repoKey.endsWith('/.git') || seen.has(repoKey)) {
+          continue;
+        }
         seen.add(repoKey);
         repoByKey.set(repoKey, repo);
 
