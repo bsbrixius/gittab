@@ -47,6 +47,7 @@ interface RepoTreeFolderNode {
   id: string;
   name: string;
   depth: number;
+  selfRepo?: TreeRepoLeaf;
   folders: RepoTreeFolderNode[];
   repos: TreeRepoLeaf[];
   allRepoKeys: string[];
@@ -74,6 +75,7 @@ type VisibleTreeRow =
       leaf: TreeRepoLeaf;
       parentId: string | null;
       depth: number;
+      isSelfRepo?: boolean;
     };
 
 const DEPTH_OPTIONS = Array.from(
@@ -88,22 +90,22 @@ function folderName(path: string): string {
 }
 
 /**
- * Derive the subfolder segments and display relative path for a repository
+ * Derive all relative path segments and display relative path for a repository
  * discovered under `root`. Preserves display casing while matching via
  * `normalizeRepoPathKey` (including Windows drive roots like `D:\`).
  */
-function computeRelativeFolderSegments(
+function computeRelativeSegments(
   root: string,
   repoPath: string,
   repoName: string,
-): { folderSegments: string[]; relativePath: string } {
+): { segments: string[]; relativePath: string } {
   const cleanRoot = root.trim().replace(/\\/g, '/').replace(/\/+$/, '');
   const cleanRepo = repoPath.trim().replace(/\\/g, '/').replace(/\/+$/, '');
   const rootNorm = normalizeRepoPathKey(root);
   const repoNorm = normalizeRepoPathKey(repoPath);
 
   if (repoNorm === rootNorm) {
-    return { folderSegments: [], relativePath: repoName };
+    return { segments: [], relativePath: repoName };
   }
 
   const prefix = rootNorm.endsWith('/') ? rootNorm : `${rootNorm}/`;
@@ -111,16 +113,13 @@ function computeRelativeFolderSegments(
     const sliceStart = rootNorm === '/' ? 1 : cleanRoot.length + 1;
     const rel = cleanRepo.slice(sliceStart);
     const segments = rel.split('/').filter(Boolean);
-    if (segments.length <= 1) {
-      return { folderSegments: [], relativePath: rel || repoName };
-    }
     return {
-      folderSegments: segments.slice(0, -1),
-      relativePath: rel,
+      segments,
+      relativePath: rel || repoName,
     };
   }
 
-  return { folderSegments: [], relativePath: cleanRepo || repoPath };
+  return { segments: [], relativePath: cleanRepo || repoPath };
 }
 
 function finalizeFolderNode(node: RepoTreeFolderNode): string[] {
@@ -128,6 +127,9 @@ function finalizeFolderNode(node: RepoTreeFolderNode): string[] {
   node.repos.sort((a, b) => a.repo.name.localeCompare(b.repo.name, undefined, { sensitivity: 'base' }));
 
   const allKeys: string[] = [];
+  if (node.selfRepo) {
+    allKeys.push(node.selfRepo.repoKey);
+  }
   for (const child of node.folders) {
     allKeys.push(...finalizeFolderNode(child));
   }
@@ -144,6 +146,15 @@ function filterFolderNode(
   ancestorMatched: boolean,
 ): RepoTreeFolderNode | null {
   const folderMatches = ancestorMatched || fuzzyScore(node.name, queryLower) > 0;
+  const filteredSelfRepo =
+    node.selfRepo &&
+    (folderMatches ||
+      fuzzyScore(node.selfRepo.repo.name, queryLower) > 0 ||
+      fuzzyScore(node.selfRepo.relativePath, queryLower) > 0 ||
+      fuzzyScore(node.selfRepo.ancestorPath, queryLower) > 0)
+      ? node.selfRepo
+      : undefined;
+
   const filteredFolders: RepoTreeFolderNode[] = [];
   for (const child of node.folders) {
     const kept = filterFolderNode(child, queryLower, folderMatches);
@@ -159,11 +170,14 @@ function filterFolderNode(
           fuzzyScore(leaf.ancestorPath, queryLower) > 0,
       );
 
-  if (filteredFolders.length === 0 && filteredRepos.length === 0) {
+  if (!filteredSelfRepo && filteredFolders.length === 0 && filteredRepos.length === 0) {
     return null;
   }
 
   const allKeys: string[] = [];
+  if (filteredSelfRepo) {
+    allKeys.push(filteredSelfRepo.repoKey);
+  }
   for (const child of filteredFolders) {
     allKeys.push(...child.allRepoKeys);
   }
@@ -173,6 +187,7 @@ function filterFolderNode(
 
   return {
     ...node,
+    selfRepo: filteredSelfRepo,
     folders: filteredFolders,
     repos: filteredRepos,
     allRepoKeys: allKeys,
@@ -760,10 +775,17 @@ export class GnRepositoryManagerDialog extends LitElement {
       }
 
       .badge-open,
-      .badge-workspace {
+      .badge-workspace,
+      .badge-parent-repo {
         background: var(--color-accent-bg);
         color: var(--color-accent, var(--color-primary));
         border-color: color-mix(in srgb, var(--color-accent, var(--color-primary)) 35%, transparent);
+      }
+
+      .badge-root-repo {
+        background: var(--color-bg-tertiary);
+        color: var(--color-text-secondary);
+        border-color: var(--color-border-strong);
       }
 
       .tree-row.selected .badge {
@@ -1093,20 +1115,68 @@ export class GnRepositoryManagerDialog extends LitElement {
       }
     }
 
+    const collectedRoots: Array<{
+      rootForDisplay: string;
+      rootKey: string;
+      entries: Array<{
+        repo: DiscoveredRepository;
+        repoKey: string;
+        segments: string[];
+        relativePath: string;
+      }>;
+    }> = [];
+
     for (const root of this.rootFolders) {
       const rootKey = normalizeRepoPathKey(root);
       const cached = this.scanCache[rootKey];
       if (!cached) continue;
 
       const rootForDisplay = cached.root || root;
+      const entries: Array<{
+        repo: DiscoveredRepository;
+        repoKey: string;
+        segments: string[];
+        relativePath: string;
+      }> = [];
+
+      for (const repo of cached.repositories) {
+        const repoKey = normalizeRepoPathKey(repo.path);
+        if (!repoKey || seen.has(repoKey)) continue;
+        seen.add(repoKey);
+        repoByKey.set(repoKey, repo);
+
+        const { segments, relativePath } = computeRelativeSegments(
+          rootForDisplay,
+          repo.path,
+          repo.name,
+        );
+        entries.push({ repo, repoKey, segments, relativePath });
+      }
+
+      collectedRoots.push({ rootForDisplay, rootKey, entries });
+    }
+
+    // Identify repositories that also contain other discovered repositories
+    // so they render once as expandable repo-folders instead of duplicate rows.
+    const allDiscoveredKeys = Array.from(seen);
+    const parentRepoKeys = new Set<string>();
+    for (const key of allDiscoveredKeys) {
+      const prefix = key.endsWith('/') ? key : `${key}/`;
+      if (allDiscoveredKeys.some((other) => other !== key && other.startsWith(prefix))) {
+        parentRepoKeys.add(key);
+      }
+    }
+
+    for (const { rootForDisplay, rootKey, entries } of collectedRoots) {
+      let rootNode: RepoTreeFolderNode | null = null;
       let baseFolders = rootFolderNodes;
       let baseRepos = rootDirectRepos;
       let baseDepth = 0;
       let idPrefix = `${rootKey}::`;
 
-      if (multipleRoots) {
+      if (multipleRoots || (this.rootFolders.length === 1 && parentRepoKeys.has(rootKey))) {
         const rootNodeId = `root::${rootKey}`;
-        const rootNode = this.ensureFolderNode(
+        rootNode = this.ensureFolderNode(
           rootFolderNodes,
           rootNodeId,
           folderName(rootForDisplay),
@@ -1122,18 +1192,41 @@ export class GnRepositoryManagerDialog extends LitElement {
         idPrefix = `${rootNodeId}/`;
       }
 
-      for (const repo of cached.repositories) {
-        const repoKey = normalizeRepoPathKey(repo.path);
-        if (!repoKey || seen.has(repoKey)) continue;
-        seen.add(repoKey);
-        repoByKey.set(repoKey, repo);
+      for (const { repo, repoKey, segments, relativePath } of entries) {
+        if (segments.length === 0) {
+          const leaf: TreeRepoLeaf = { repo, repoKey, relativePath, ancestorPath: '' };
+          if (rootNode) {
+            rootNode.selfRepo = leaf;
+          } else {
+            baseRepos.push(leaf);
+          }
+          continue;
+        }
 
-        const { folderSegments, relativePath } = computeRelativeFolderSegments(
-          rootForDisplay,
-          repo.path,
-          repo.name,
-        );
+        if (parentRepoKeys.has(repoKey)) {
+          let currentFolders = baseFolders;
+          let currentNode: RepoTreeFolderNode | null = null;
+          let pathId = idPrefix;
 
+          for (let i = 0; i < segments.length; i++) {
+            const segment = segments[i];
+            pathId += `${segment.toLowerCase()}/`;
+            currentNode = this.ensureFolderNode(currentFolders, pathId, segment, baseDepth + i);
+            currentFolders = currentNode.folders;
+          }
+
+          if (currentNode) {
+            currentNode.selfRepo = {
+              repo,
+              repoKey,
+              relativePath,
+              ancestorPath: segments.slice(0, -1).join(' / '),
+            };
+          }
+          continue;
+        }
+
+        const folderSegments = segments.slice(0, -1);
         const leaf: TreeRepoLeaf = {
           repo,
           repoKey,
@@ -1239,6 +1332,16 @@ export class GnRepositoryManagerDialog extends LitElement {
           depth: folder.depth,
         });
         if (!expanded) return;
+        if (folder.selfRepo) {
+          rows.push({
+            kind: 'repo',
+            id: `repo::${folder.selfRepo.repoKey}`,
+            leaf: folder.selfRepo,
+            parentId: folder.id,
+            depth: folder.depth + 1,
+            isSelfRepo: true,
+          });
+        }
         for (const child of folder.folders) {
           walkFolder(child, folder.id);
         }
@@ -1897,12 +2000,13 @@ export class GnRepositoryManagerDialog extends LitElement {
     `;
   }
 
-  private renderBadges(repo: DiscoveredRepository, repoKey: string) {
+  private renderBadges(repo: DiscoveredRepository, repoKey: string, isSelfRepo = false) {
     const isOpen = this.openRepoKeys.has(repoKey);
     const inWorkspace =
       this.activeWorkspaceId !== null && this.activeWorkspaceRepoKeys.has(repoKey);
     return html`
       <div class="badges">
+        ${isSelfRepo ? html`<span class="badge badge-root-repo">root</span>` : nothing}
         ${repo.isBare ? html`<span class="badge badge-bare">bare</span>` : nothing}
         ${isOpen ? html`<span class="badge badge-open">open</span>` : nothing}
         ${inWorkspace ? html`<span class="badge badge-workspace">in workspace</span>` : nothing}
@@ -1948,6 +2052,7 @@ export class GnRepositoryManagerDialog extends LitElement {
           />
           ${this.renderFolderIcon(expanded)}
           <span class="folder-name" .innerHTML=${highlightedFolder}></span>
+          ${folder.selfRepo ? html`<span class="badge badge-parent-repo">repo</span>` : nothing}
           <span class="folder-count">${total}</span>
         </div>
       `;
@@ -1986,7 +2091,7 @@ export class GnRepositoryManagerDialog extends LitElement {
           <div class="repo-name" .innerHTML=${highlightedName}></div>
           <div class="repo-path" .innerHTML=${highlightedPath}></div>
         </div>
-        ${this.renderBadges(repo, repoKey)}
+        ${this.renderBadges(repo, repoKey, row.kind === 'repo' && Boolean(row.isSelfRepo))}
       </div>
     `;
   }

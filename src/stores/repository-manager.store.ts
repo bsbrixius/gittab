@@ -181,7 +181,16 @@ export const repositoryManagerStore = createStore<RepositoryManagerState>()(
     }),
     {
       name: 'gittab-repository-manager',
-      version: 1,
+      version: 2,
+      migrate: (persistedState: unknown, version: number) => {
+        const prev = (persistedState ?? {}) as Partial<RepositoryManagerState>;
+        return {
+          rootFolders: Array.isArray(prev.rootFolders) ? prev.rootFolders : [],
+          // Clear v1 scanCache once so roots rescan with nested-repo discovery.
+          scanCache: version < 2 ? {} : (prev.scanCache ?? {}),
+          maxDepth: clampScanMaxDepth(prev.maxDepth ?? DEFAULT_SCAN_MAX_DEPTH),
+        } as RepositoryManagerState;
+      },
       onRehydrateStorage: () => (state) => {
         if (state) {
           state.maxDepth = clampScanMaxDepth(state.maxDepth);

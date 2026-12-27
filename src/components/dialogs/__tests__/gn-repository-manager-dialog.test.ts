@@ -1124,4 +1124,127 @@ describe('gn-repository-manager-dialog', () => {
       ).to.have.lengthOf(3);
     });
   });
+
+  describe('nested repositories inside parent repositories (_base pattern)', () => {
+    beforeEach(() => {
+      const store = repositoryManagerStore.getState();
+      store.addRootFolder('C:\\Development');
+      store.setRootScanResult(
+        'C:\\Development',
+        makeScanResult({
+          root: 'C:\\Development',
+          repositories: [
+            { path: 'C:\\Development\\PraQuando\\_base', name: '_base', isBare: false },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\pra-quando-api',
+              name: 'pra-quando-api',
+              isBare: false,
+            },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\pra-quando-app',
+              name: 'pra-quando-app',
+              isBare: false,
+            },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\references\\cal-diy',
+              name: 'cal-diy',
+              isBare: false,
+            },
+          ],
+        }),
+      );
+    });
+
+    it('renders _base once as an expandable repo-folder, includes selfRepo on check, and lists root at top when expanded', async () => {
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.open = true;
+      await el.updateComplete;
+
+      // Expand PraQuando
+      const praQuandoFolder = queryAll<HTMLElement>(el, '.folder-row').find(
+        (f) => f.querySelector('.folder-name')?.textContent?.trim() === 'PraQuando',
+      )!;
+      praQuandoFolder.click();
+      await el.updateComplete;
+
+      // _base appears ONCE as a folder-row with "repo" badge and count 4, NOT as a sibling repo-item.
+      expect(queryAll(el, '.repo-item')).to.have.lengthOf(0);
+      const baseFolder = queryAll<HTMLElement>(el, '.folder-row').find(
+        (f) => f.querySelector('.folder-name')?.textContent?.trim() === '_base',
+      )!;
+      expect(baseFolder).to.exist;
+      expect(baseFolder.querySelector('.badge-parent-repo')?.textContent?.trim()).to.equal('repo');
+      expect(baseFolder.querySelector('.folder-count')?.textContent?.trim()).to.equal('4');
+
+      // Checking _base while collapsed selects all 4 repos (_base + 3 nested).
+      const baseCheckbox = query<HTMLInputElement>(
+        el,
+        'input[aria-label="Select all repositories in _base"]',
+      )!;
+      baseCheckbox.click();
+      await el.updateComplete;
+      expect(baseCheckbox.checked).to.equal(true);
+      expect(baseCheckbox.indeterminate).to.equal(false);
+      expect(query(el, '.bulk-open-btn')?.textContent?.trim()).to.equal('Open Selected (4)');
+
+      // Expand _base -> lists _base itself at top with "root" badge, then "references", then direct nested repos.
+      baseFolder.click();
+      await el.updateComplete;
+
+      const repoItems = queryAll<HTMLElement>(el, '.repo-item');
+      expect(repoItems.map((r) => r.querySelector('.repo-name')?.textContent?.trim())).to.deep.equal(
+        ['_base', 'pra-quando-api', 'pra-quando-app'],
+      );
+      expect(repoItems[0].querySelector('.badge-root-repo')?.textContent?.trim()).to.equal('root');
+
+      // Unchecking "references" folder sets _base to indeterminate with 3 selected.
+      const refsCheckbox = query<HTMLInputElement>(
+        el,
+        'input[aria-label="Select all repositories in references"]',
+      )!;
+      refsCheckbox.click();
+      await el.updateComplete;
+
+      expect(baseCheckbox.checked).to.equal(false);
+      expect(baseCheckbox.indeterminate).to.equal(true);
+      expect(query(el, '.bulk-open-btn')?.textContent?.trim()).to.equal('Open Selected (3)');
+
+      let closed = false;
+      el.addEventListener('close', () => {
+        closed = true;
+      });
+      query<HTMLButtonElement>(el, '.bulk-open-btn')!.click();
+      await waitUntil(() => closed, 'dialog closes after bulk open');
+
+      expect(
+        repositoryStore
+          .getState()
+          .openRepositories.map((r) => r.repository.name)
+          .sort(),
+      ).to.deep.equal(['_base', 'pra-quando-api', 'pra-quando-app']);
+    });
+
+    it('auto-expands PraQuando and _base when fuzzy searching a nested repo', async () => {
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.open = true;
+      await el.updateComplete;
+
+      const input = query<HTMLInputElement>(el, '.search-input')!;
+      input.value = 'pra-quando-api';
+      input.dispatchEvent(new Event('input'));
+      await el.updateComplete;
+
+      const folderNames = queryAll(el, '.folder-row .folder-name').map((n) =>
+        n.textContent?.trim(),
+      );
+      expect(folderNames).to.deep.equal(['PraQuando', '_base']);
+
+      const repoNames = queryAll(el, '.repo-item .repo-name').map((n) => n.textContent?.trim());
+      expect(repoNames).to.deep.equal(['pra-quando-api']);
+    });
+  });
 });

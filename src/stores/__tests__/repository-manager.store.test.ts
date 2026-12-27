@@ -198,7 +198,7 @@ describe('repository-manager.store', () => {
       expect(next.maxDepth).to.equal(4);
     });
 
-    it('persists state under gittab-repository-manager v1', () => {
+    it('persists state under gittab-repository-manager v2', () => {
       const store = repositoryManagerStore.getState();
       store.addRootFolder('/code');
       store.setMaxDepth(6);
@@ -206,9 +206,38 @@ describe('repository-manager.store', () => {
       const raw = localStorage.getItem('gittab-repository-manager');
       expect(raw).to.be.a('string');
       const parsed = JSON.parse(raw!);
-      expect(parsed.version).to.equal(1);
+      expect(parsed.version).to.equal(2);
       expect(parsed.state.rootFolders).to.deep.equal(['/code']);
       expect(parsed.state.maxDepth).to.equal(6);
+    });
+
+    it('migrates v1 persisted state by preserving rootFolders/maxDepth and clearing scanCache', async () => {
+      localStorage.setItem(
+        'gittab-repository-manager',
+        JSON.stringify({
+          version: 1,
+          state: {
+            rootFolders: ['C:\\Development'],
+            maxDepth: 5,
+            scanCache: {
+              'c:/development': {
+                root: 'C:\\Development',
+                repositories: [{ path: 'C:\\Development\\app', name: 'app', isBare: false }],
+                scannedAt: 123,
+                scannedDirectories: 10,
+                truncated: false,
+              },
+            },
+          },
+        }),
+      );
+
+      await repositoryManagerStore.persist.rehydrate();
+
+      const next = repositoryManagerStore.getState();
+      expect(next.rootFolders).to.deep.equal(['C:\\Development']);
+      expect(next.maxDepth).to.equal(5);
+      expect(next.scanCache).to.deep.equal({});
     });
   });
 });

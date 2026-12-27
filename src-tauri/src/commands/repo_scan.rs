@@ -11,7 +11,8 @@
 //!   and cancellable, because the natural thing for a user to pick is their
 //!   home directory and a naive full walk of that would hang the app.
 
-use std::path::Path;
+use std::collections::{HashSet, VecDeque};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{command, AppHandle, Emitter};
@@ -155,14 +156,31 @@ fn display_name(path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
-/// True when `dir` is the working directory of a repository.
-///
-/// `.git` is checked with `symlink_metadata` rather than `is_dir` because a
-/// linked worktree and a submodule both store a `.git` FILE pointing at the
-/// real git directory — treating those as "not a repository" would hide every
-/// worktree from the scan.
-fn is_worktree_repository(dir: &Path) -> bool {
+/// Maximum size of a `.gitmodules` file we will parse while scanning.
+const MAX_GITMODULES_BYTES: u64 = 1_048_576;
+
+/// True when `dir` is the working directory of a repository (`.git` directory
+/// or `.git` file). Used by single-path classification so dropping or picking
+/// an explicit linked worktree or submodule directly still works.
+fn is_any_worktree_repository(dir: &Path) -> bool {
     dir.join(".git").symlink_metadata().is_ok()
+}
+
+/// True when `dir` is a standalone repository working directory (`.git` is a
+/// directory, not a `.git` file pointing at a worktree or submodule gitdir).
+fn is_standalone_worktree_repository(dir: &Path) -> bool {
+    dir.join(".git")
+        .symlink_metadata()
+        .is_ok_and(|m| m.is_dir())
+}
+
+/// True when `dir` contains a `.git` file (or symlink), which marks a linked
+/// Git worktree or a modern Git submodule. Directory scans skip these entries
+/// completely (neither reported nor descended into).
+fn is_gitfile_entry(dir: &Path) -> bool {
+    dir.join(".git")
+        .symlink_metadata()
+        .is_ok_and(|m| !m.is_dir())
 }
 
 /// True when `dir` looks like a bare repository (`HEAD` + `objects/` +
@@ -173,9 +191,10 @@ fn is_bare_repository(dir: &Path) -> bool {
     dir.join("HEAD").is_file() && dir.join("objects").is_dir() && dir.join("refs").is_dir()
 }
 
-/// Classify a directory as a repository, if it is one.
-fn as_repository(dir: &Path) -> Option<DiscoveredRepository> {
-    let is_bare = if is_worktree_repository(dir) {
+/// Classify a directory as a repository (including linked worktrees and
+/// submodules). Used for single-path drops/picks via `classify_repository_path`.
+fn as_any_repository(dir: &Path) -> Option<DiscoveredRepository> {
+    let is_bare = if is_any_worktree_repository(dir) {
         false
     } else if is_bare_repository(dir) {
         true
@@ -187,6 +206,83 @@ fn as_repository(dir: &Path) -> Option<DiscoveredRepository> {
         name: display_name(dir),
         is_bare,
     })
+}
+
+/// Classify a directory as a standalone repository (`.git` dir or bare repo).
+/// Linked worktrees and `.git`-file submodules return `None`.
+fn as_standalone_repository(dir: &Path) -> Option<DiscoveredRepository> {
+    let is_bare = if is_standalone_worktree_repository(dir) {
+        false
+    } else if is_bare_repository(dir) {
+        true
+    } else {
+        return None;
+    };
+    Some(DiscoveredRepository {
+        path: dir.display().to_string(),
+        name: display_name(dir),
+        is_bare,
+    })
+}
+
+/// Parse `<repo_dir>/.gitmodules` and record declared submodule paths so even
+/// legacy `.git`-directory submodules are skipped during directory scans.
+fn collect_submodule_paths(repo_dir: &Path, out: &mut HashSet<PathBuf>) {
+    let gitmodules = repo_dir.join(".gitmodules");
+    let Ok(meta) = std::fs::metadata(&gitmodules) else {
+        return;
+    };
+    if !meta.is_file() || meta.len() > MAX_GITMODULES_BYTES {
+        return;
+    }
+    let Ok(contents) = std::fs::read_to_string(&gitmodules) else {
+        return;
+    };
+
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        let Some((key, value)) = trimmed.split_once('=') else {
+            continue;
+        };
+        if !key.trim().eq_ignore_ascii_case("path") {
+            continue;
+        }
+        let raw_path = value.trim().trim_matches('"');
+        if raw_path.is_empty() {
+            continue;
+        }
+        let mut resolved = repo_dir.to_path_buf();
+        let mut safe = true;
+        let mut has_segment = false;
+        for part in raw_path.split(['/', '\\']) {
+            if part.is_empty() || part == "." {
+                continue;
+            }
+            if part == ".." {
+                safe = false;
+                break;
+            }
+            for comp in Path::new(part).components() {
+                match comp {
+                    Component::Normal(seg) => {
+                        resolved.push(seg);
+                        has_segment = true;
+                    }
+                    Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
+                        safe = false;
+                        break;
+                    }
+                    Component::CurDir => {}
+                }
+            }
+            if !safe {
+                break;
+            }
+        }
+        if safe && has_segment {
+            out.insert(resolved);
+        }
+    }
 }
 
 /// True for a directory the walk must not descend into.
@@ -204,8 +300,9 @@ fn should_skip_directory(name: &str) -> bool {
 /// Iterative (no recursion, so a deep tree cannot blow the stack), never
 /// follows symlinks (`file_type()` reports the LINK, and a link is skipped
 /// before it is either descended into or reported — a `~/link -> ~` loop would
-/// otherwise walk forever), and stops at the first repository on a branch
-/// instead of descending into its working tree.
+/// otherwise walk forever), skips Git submodules and linked worktrees, and
+/// descends into non-bare standalone repositories via a secondary queue so
+/// nested standalone repos are discovered after sibling plain folders.
 pub fn scan_directory_for_repositories(
     root: &Path,
     options: ScanOptions,
@@ -220,20 +317,44 @@ pub fn scan_directory_for_repositories(
         cancelled: false,
     };
 
-    // The chosen folder may itself be a repository — the most likely case when
-    // it arrives from a drop. Report it and do not walk its working tree.
-    if let Some(repo) = as_repository(root) {
-        result.repositories.push(repo);
-        result.scanned_directories = 1;
-        return result;
-    }
+    let mut plain_queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
+    let mut repo_interior_queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
+    let mut submodule_paths: HashSet<PathBuf> = HashSet::new();
 
-    let mut stack: Vec<(std::path::PathBuf, usize)> = vec![(root.to_path_buf(), 0)];
+    if is_gitfile_entry(root) || is_bare_repository(root) {
+        if let Some(repo) = as_any_repository(root) {
+            if options.max_results == 0 {
+                result.truncated = true;
+            } else {
+                result.repositories.push(repo);
+            }
+            result.scanned_directories = 1;
+            return result;
+        }
+    } else if let Some(repo) = as_standalone_repository(root) {
+        if options.max_results == 0 {
+            result.truncated = true;
+            return result;
+        }
+        result.repositories.push(repo);
+        collect_submodule_paths(root, &mut submodule_paths);
+        repo_interior_queue.push_back((root.to_path_buf(), 0));
+    } else {
+        plain_queue.push_back((root.to_path_buf(), 0));
+    }
 
     // Labelled so the result-cap exit inside the inner loop can leave the walk
     // with a `break` instead of a `return`: every exit has to fall through to
     // the sort at the end of this function.
-    'walk: while let Some((dir, depth)) = stack.pop() {
+    'walk: while let Some((dir, depth, inside_repo)) = plain_queue
+        .pop_front()
+        .map(|(d, dep)| (d, dep, false))
+        .or_else(|| {
+            repo_interior_queue
+                .pop_front()
+                .map(|(d, dep)| (d, dep, true))
+        })
+    {
         if cancelled.load(Ordering::SeqCst) {
             result.cancelled = true;
             break;
@@ -272,7 +393,13 @@ pub fn scan_directory_for_repositories(
             let child = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
 
-            if let Some(repo) = as_repository(&child) {
+            // Skip Git submodules (declared in .gitmodules or .git file) and
+            // linked Git worktrees (.git file).
+            if submodule_paths.contains(&child) || is_gitfile_entry(&child) {
+                continue;
+            }
+
+            if let Some(repo) = as_standalone_repository(&child) {
                 if result.repositories.len() >= options.max_results {
                     result.truncated = true;
                     // `break 'walk`, never `return`: an early return here would
@@ -282,9 +409,15 @@ pub fn scan_directory_for_repositories(
                     // smaller one listed alphabetically.
                     break 'walk;
                 }
+                let is_bare = repo.is_bare;
                 result.repositories.push(repo);
-                // Do not descend into a repository: its submodules and vendored
-                // copies are not what the user asked for.
+                // Descend into non-bare standalone repos so nested standalone
+                // repositories inside them (e.g. `_base/pra-quando-api`) are
+                // discovered too, while still respecting skip dirs and depth.
+                if !is_bare && !should_skip_directory(&name) && depth + 1 < options.max_depth {
+                    collect_submodule_paths(&child, &mut submodule_paths);
+                    repo_interior_queue.push_back((child, depth + 1));
+                }
                 continue;
             }
 
@@ -292,7 +425,11 @@ pub fn scan_directory_for_repositories(
                 continue;
             }
             if depth + 1 < options.max_depth {
-                stack.push((child, depth + 1));
+                if inside_repo {
+                    repo_interior_queue.push_back((child, depth + 1));
+                } else {
+                    plain_queue.push_back((child, depth + 1));
+                }
             }
         }
     }
@@ -320,7 +457,7 @@ pub async fn classify_repository_path(path: String) -> Result<PathClassification
     let is_directory = metadata.as_ref().is_some_and(|m| m.is_dir());
 
     let repository = if is_directory {
-        as_repository(&candidate)
+        as_any_repository(&candidate)
     } else {
         None
     };
@@ -466,17 +603,52 @@ mod tests {
     }
 
     #[test]
-    fn does_not_descend_into_a_repository() {
+    fn descends_into_standalone_repositories_while_skipping_worktrees_submodules_and_vendor() {
         let tmp = TempDir::new().unwrap();
         let outer = make_repo(tmp.path(), "outer");
-        make_repo(&outer, "vendor-copy");
+        let inner = make_repo(&outer, "inner");
+        let deep = make_repo(&outer, "group/deep-repo");
+
+        // Vendored and node_modules copies inside a repo stay skipped.
+        make_repo(&outer, "vendor/vendored-repo");
+        make_repo(&outer, "node_modules/dep");
+
+        // Linked worktrees and modern submodules use a `.git` file — skip them
+        // and do not descend inside them.
+        let wt = outer.join("worktrees").join("feat-1");
+        fs::create_dir_all(&wt).unwrap();
+        fs::write(
+            wt.join(".git"),
+            "gitdir: /somewhere/.git/worktrees/feat-1\n",
+        )
+        .unwrap();
+        make_repo(&wt, "nested-inside-worktree");
+
+        let submod = outer.join("submod");
+        fs::create_dir_all(&submod).unwrap();
+        fs::write(submod.join(".git"), "gitdir: ../.git/modules/submod\n").unwrap();
+
+        // Legacy `.git`-directory submodule declared in `.gitmodules` — skip too.
+        fs::write(
+            outer.join(".gitmodules"),
+            "[submodule \"sub\"]\n\tpath = libs/sub\n\turl = https://example.com/sub.git\n",
+        )
+        .unwrap();
+        let legacy_sub = make_repo(&outer, "libs/sub");
+        make_repo(&legacy_sub, "inside-legacy-sub");
 
         let result = scan(tmp.path(), ScanOptions::default());
 
+        let mut expected = vec![
+            outer.display().to_string(),
+            inner.display().to_string(),
+            deep.display().to_string(),
+        ];
+        expected.sort();
         assert_eq!(
             paths(&result),
-            vec![outer.display().to_string()],
-            "the nested copy inside a repository's working tree is not listed"
+            expected,
+            "standalone nested repos are reported while vendor, worktrees, and submodules are skipped"
         );
     }
 
@@ -513,14 +685,40 @@ mod tests {
     }
 
     #[test]
-    fn reports_the_root_itself_when_it_is_a_repository() {
+    fn reports_the_root_itself_when_it_is_a_repository_and_finds_nested_standalone_repos() {
         let tmp = TempDir::new().unwrap();
         let repo = make_repo(tmp.path(), "repo");
-        make_repo(&repo, "nested");
+        let nested = make_repo(&repo, "nested");
 
         let result = scan(&repo, ScanOptions::default());
+        let mut expected = vec![repo.display().to_string(), nested.display().to_string()];
+        expected.sort();
+        assert_eq!(paths(&result), expected);
 
-        assert_eq!(paths(&result), vec![repo.display().to_string()]);
+        // A bare repository root reports only itself.
+        let bare = tmp.path().join("mirror.git");
+        fs::create_dir_all(bare.join("objects")).unwrap();
+        fs::create_dir_all(bare.join("refs")).unwrap();
+        fs::write(bare.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        make_repo(&bare, "inside-bare");
+        assert_eq!(
+            paths(&scan(&bare, ScanOptions::default())),
+            vec![bare.display().to_string()]
+        );
+
+        // A `.git`-file root (worktree/submodule picked directly) reports only itself.
+        let wt = tmp.path().join("wt-root");
+        fs::create_dir_all(&wt).unwrap();
+        fs::write(
+            wt.join(".git"),
+            "gitdir: /somewhere/.git/worktrees/wt-root\n",
+        )
+        .unwrap();
+        make_repo(&wt, "inside-wt");
+        assert_eq!(
+            paths(&scan(&wt, ScanOptions::default())),
+            vec![wt.display().to_string()]
+        );
     }
 
     /// A tree whose discovery order is deliberately NOT its sorted order: the
