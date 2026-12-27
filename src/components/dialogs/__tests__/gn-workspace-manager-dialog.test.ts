@@ -377,7 +377,7 @@ describe('gn-workspace-manager-dialog', () => {
 
       const savedArg = saveCalls[0].args as Record<string, unknown>;
       const workspace = savedArg.workspace as Workspace;
-      expect(workspace.color).to.equal('#81c784');
+      expect(workspace.color).to.equal('#38bdf8');
     });
 
     it('switches editor fields when selecting a different workspace', async () => {
@@ -463,38 +463,44 @@ describe('gn-workspace-manager-dialog', () => {
 
   // ── Add / Remove Repos ────────────────────────────────────────────────
   describe('Add/Remove Repos', () => {
-    it('calls add_repository_to_workspace when a repo is selected via dialog', async () => {
-      dialogOpenResult = '/repos/new-repo';
+    it('dispatches open-repository-manager-for-workspace when Add Repo is clicked', async () => {
       const el = await renderDialog();
       clearHistory();
+
+      let eventDetail: { workspaceId: string } | null = null;
+      el.addEventListener('open-repository-manager-for-workspace', ((e: CustomEvent<{ workspaceId: string }>) => {
+        eventDetail = e.detail;
+      }) as EventListener);
 
       const addBtn = el.shadowRoot!.querySelector('.add-repo-btn') as HTMLButtonElement;
       expect(addBtn).to.not.be.null;
       expect(addBtn.textContent).to.include('Add Repo');
 
       addBtn.click();
-      await tick(el, 100);
+      await tick(el, 50);
 
-      const addCalls = findCommands('add_repository_to_workspace');
-      expect(addCalls.length).to.equal(1);
-
-      const addArgs = addCalls[0].args as Record<string, unknown>;
-      expect(addArgs.workspaceId).to.equal('ws-1');
-      expect(addArgs.path).to.equal('/repos/new-repo');
-      expect(addArgs.name).to.equal('new-repo');
+      expect(eventDetail).to.deep.equal({ workspaceId: 'ws-1' });
+      expect(findCommands('plugin:dialog|open').length).to.equal(0);
+      expect(findCommands('add_repository_to_workspace').length).to.equal(0);
     });
 
-    it('does not call add_repository_to_workspace when dialog is cancelled', async () => {
-      dialogOpenResult = null;
+    it('reloads repositories when refreshWorkspaces() is called', async () => {
       const el = await renderDialog();
-      clearHistory();
+      expect(el.shadowRoot!.querySelectorAll('.repo-item').length).to.equal(2);
 
-      const addBtn = el.shadowRoot!.querySelector('.add-repo-btn') as HTMLButtonElement;
-      addBtn.click();
-      await tick(el, 100);
+      const updatedWs = makeWorkspace({
+        ...WS_ALPHA,
+        repositories: [...WS_ALPHA.repositories, { path: '/repos/new-repo', name: 'new-repo' }],
+      });
+      setupDefaultMocks({ workspaces: [updatedWs, WS_BETA, WS_EMPTY] });
 
-      const addCalls = findCommands('add_repository_to_workspace');
-      expect(addCalls.length).to.equal(0);
+      await el.refreshWorkspaces();
+      await el.updateComplete;
+
+      const repoNames = Array.from(el.shadowRoot!.querySelectorAll('.repo-item')).map(
+        (r) => r.querySelector('.repo-name')?.textContent?.trim(),
+      );
+      expect(repoNames).to.deep.equal(['alpha', 'beta', 'new-repo']);
     });
 
     it('renders repo items with names', async () => {

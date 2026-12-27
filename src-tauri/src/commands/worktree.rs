@@ -61,7 +61,7 @@ fn run_git_command(repo_path: &Path, args: &[&str]) -> Result<String> {
     }
 }
 
-fn get_worktrees_sync(path: &str) -> Result<Vec<Worktree>> {
+pub(crate) fn get_worktrees_sync(path: &str) -> Result<Vec<Worktree>> {
     let repo_path = Path::new(path);
 
     // Use porcelain format for stable parsing

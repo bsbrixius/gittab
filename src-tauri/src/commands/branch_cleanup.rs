@@ -6,6 +6,7 @@
 //! (`services::merge_detection`) so branches landed via "Rebase and merge" or
 //! "Squash and merge" are recognised as merged, not just true ancestors.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use serde::Serialize;
@@ -19,6 +20,22 @@ use super::branch_rules::load_rules;
 
 /// Default stale threshold in days
 const DEFAULT_STALE_DAYS: i64 = 90;
+
+/// Linked worktree metadata attached to a local cleanup candidate.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupWorktreeInfo {
+    /// Absolute path to the linked worktree directory
+    pub path: String,
+    /// Whether the linked worktree is locked
+    pub is_locked: bool,
+    /// Optional lock reason
+    pub lock_reason: Option<String>,
+    /// Number of staged, unstaged, or untracked entries in the worktree
+    pub uncommitted_count: usize,
+    /// Whether git marks the worktree metadata as prunable
+    pub is_prunable: bool,
+}
 
 /// A branch that is a candidate for cleanup
 #[derive(Debug, Clone, Serialize)]
@@ -49,6 +66,25 @@ pub struct CleanupCandidate {
     /// How the branch was merged into HEAD (`ancestor`, `rebase`, `squash`).
     /// Set on every entry of a merged branch, `None` when not merged.
     pub merge_kind: Option<MergeKind>,
+    /// Linked (non-main, non-current) worktree checking out this local branch.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linked_worktree: Option<CleanupWorktreeInfo>,
+}
+
+/// Count staged, unstaged, and untracked entries inside a linked worktree.
+/// Returns `0` if the directory cannot be opened.
+fn count_worktree_uncommitted(wt_path: &Path) -> usize {
+    let Ok(wt_repo) = git2::Repository::open(wt_path) else {
+        return 0;
+    };
+    let mut opts = git2::StatusOptions::new();
+    opts.include_untracked(true)
+        .recurse_untracked_dirs(false)
+        .exclude_submodules(true);
+    wt_repo
+        .statuses(Some(&mut opts))
+        .map(|statuses| statuses.len())
+        .unwrap_or(0)
 }
 
 /// Get all branches that are candidates for cleanup.
@@ -104,6 +140,32 @@ pub async fn get_cleanup_candidates(
 
         let config = repo.config().ok();
         let mut merge_detector = MergeDetector::new(&repo, head_oid);
+
+        let mut linked_worktrees: HashMap<String, CleanupWorktreeInfo> = HashMap::new();
+        for wt in super::worktree::get_worktrees_sync(&path).unwrap_or_default() {
+            if wt.is_main || wt.is_bare || wt.is_current {
+                continue;
+            }
+            let Some(branch_name) = wt.branch else {
+                continue;
+            };
+            let wt_path = Path::new(&wt.path);
+            let uncommitted_count = if wt.is_prunable || !wt_path.exists() {
+                0
+            } else {
+                count_worktree_uncommitted(wt_path)
+            };
+            linked_worktrees.insert(
+                branch_name,
+                CleanupWorktreeInfo {
+                    path: wt.path,
+                    is_locked: wt.is_locked,
+                    lock_reason: wt.lock_reason,
+                    uncommitted_count,
+                    is_prunable: wt.is_prunable,
+                },
+            );
+        }
 
         for branch_result in repo.branches(Some(git2::BranchType::Local))? {
             let (branch, _) = branch_result?;
@@ -198,6 +260,8 @@ pub async fn get_cleanup_candidates(
                     .map(|ts| ts < stale_threshold)
                     .unwrap_or(false);
 
+            let linked_worktree = linked_worktrees.get(&name).cloned();
+
             let base = |category: &str| CleanupCandidate {
                 name: name.clone(),
                 shorthand: name.clone(),
@@ -211,6 +275,7 @@ pub async fn get_cleanup_candidates(
                 is_remote: false,
                 remote_name: None,
                 merge_kind,
+                linked_worktree: linked_worktree.clone(),
             };
 
             if is_merged {
@@ -325,6 +390,7 @@ pub async fn get_cleanup_candidates(
                 is_remote: true,
                 remote_name: Some(remote_name.clone()),
                 merge_kind,
+                linked_worktree: None,
             };
 
             if is_merged {
@@ -363,6 +429,7 @@ mod tests {
             is_remote: false,
             remote_name: None,
             merge_kind: Some(MergeKind::Squash),
+            linked_worktree: None,
         };
 
         let json = serde_json::to_string(&candidate).expect("Failed to serialize");
@@ -374,11 +441,30 @@ mod tests {
         assert!(json.contains("\"upstream\""));
         assert!(json.contains("\"aheadBehind\""));
         assert!(json.contains("\"mergeKind\":\"squash\""));
+        assert!(!json.contains("linkedWorktree"));
         // Verify camelCase
         assert!(!json.contains("last_commit_timestamp"));
         assert!(!json.contains("is_protected"));
         assert!(!json.contains("ahead_behind"));
         assert!(!json.contains("merge_kind"));
+
+        let with_wt = CleanupCandidate {
+            linked_worktree: Some(CleanupWorktreeInfo {
+                path: "/tmp/wt".to_string(),
+                is_locked: true,
+                lock_reason: Some("in use".to_string()),
+                uncommitted_count: 2,
+                is_prunable: false,
+            }),
+            ..candidate
+        };
+        let wt_json = serde_json::to_string(&with_wt).expect("Failed to serialize with worktree");
+        assert!(wt_json.contains("\"linkedWorktree\""));
+        assert!(wt_json.contains("\"isLocked\":true"));
+        assert!(wt_json.contains("\"lockReason\":\"in use\""));
+        assert!(wt_json.contains("\"uncommittedCount\":2"));
+        assert!(wt_json.contains("\"isPrunable\":false"));
+        assert!(!wt_json.contains("uncommitted_count"));
     }
 
     #[tokio::test]
@@ -662,5 +748,61 @@ mod tests {
             .iter()
             .filter(|c| c.name == "old")
             .all(|c| c.merge_kind.is_none()));
+    }
+
+    #[tokio::test]
+    async fn test_get_cleanup_candidates_reports_clean_and_dirty_linked_worktrees() {
+        let repo = TestRepo::with_initial_commit();
+        repo.create_branch("feature-clean-wt");
+        repo.create_branch("feature-dirty-wt");
+        repo.create_commit("main advances", &[("main.txt", "ok")]);
+
+        let wt_root = tempfile::TempDir::new().unwrap();
+        let clean_wt = wt_root.path().join("clean-wt");
+        let dirty_wt = wt_root.path().join("dirty-wt");
+
+        for (branch, wt_path) in [
+            ("feature-clean-wt", &clean_wt),
+            ("feature-dirty-wt", &dirty_wt),
+        ] {
+            let output = crate::utils::create_command("git")
+                .current_dir(&repo.path)
+                .args(["worktree", "add", wt_path.to_str().unwrap(), branch])
+                .output()
+                .expect("git worktree add");
+            assert!(
+                output.status.success(),
+                "git worktree add failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+
+        std::fs::write(dirty_wt.join("untracked.txt"), "wip").unwrap();
+
+        let candidates = get_cleanup_candidates(repo.path_str(), Some(0))
+            .await
+            .unwrap();
+
+        let clean = candidates
+            .iter()
+            .find(|c| c.name == "feature-clean-wt" && c.category == "merged")
+            .expect("clean worktree branch should be listed");
+        let clean_info = clean
+            .linked_worktree
+            .as_ref()
+            .expect("clean branch should include linked worktree info");
+        assert!(!clean_info.is_locked);
+        assert_eq!(clean_info.uncommitted_count, 0);
+
+        let dirty = candidates
+            .iter()
+            .find(|c| c.name == "feature-dirty-wt" && c.category == "merged")
+            .expect("dirty worktree branch should be listed");
+        let dirty_info = dirty
+            .linked_worktree
+            .as_ref()
+            .expect("dirty branch should include linked worktree info");
+        assert!(!dirty_info.is_locked);
+        assert!(dirty_info.uncommitted_count > 0);
     }
 }

@@ -13,6 +13,7 @@ import {
   WORKSPACE_COLORS,
   DEFAULT_WORKSPACE_COLOR,
   saveWorkspace,
+  switchToAllWorkspace,
   switchToWorkspace,
   fetchWorkspaceRepositories,
   pullWorkspaceRepositories,
@@ -484,7 +485,7 @@ export class GnWorkspaceBar extends LitElement {
   private handleSelectAll(): void {
     this.colorPicker = null;
     this.workspaceContextMenu = null;
-    workspaceStore.getState().setActiveWorkspaceId(null);
+    void switchToAllWorkspace();
   }
 
   private async handleWorkspaceSelect(workspace: Workspace): Promise<void> {

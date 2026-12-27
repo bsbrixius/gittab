@@ -23,6 +23,7 @@ import {
   removeRepositoryFromWorkspace,
   updateWorkspaceLastOpened,
   validateWorkspaceRepositories,
+  switchToAllWorkspace,
   switchToWorkspace,
   fetchWorkspaceRepositories,
   pullWorkspaceRepositories,
@@ -263,6 +264,38 @@ describe('workspace.service', () => {
         '/fast/repo',
       ]);
     });
+
+    it('snapshots All workspace tabs when leaving All and restores them via switchToAllWorkspace', async () => {
+      workspaceStore.getState().reset();
+      repositoryStore.getState().reset();
+      repositoryStore.getState().addRepository(repoPayload('/all/one'));
+      repositoryStore.getState().addRepository(repoPayload('/all/two'));
+
+      mockInvoke = (command: string, args?: unknown) => {
+        if (command === 'open_repository') {
+          return Promise.resolve(repoPayload((args as { path: string }).path));
+        }
+        return Promise.resolve(null);
+      };
+
+      const emptyWs: Workspace = {
+        ...mockWorkspace,
+        id: 'ws-empty',
+        name: 'Empty',
+        repositories: [],
+      };
+      expect(await switchToWorkspace(emptyWs)).to.be.true;
+      expect(workspaceStore.getState().activeWorkspaceId).to.equal('ws-empty');
+      expect(workspaceStore.getState().allWorkspacePaths).to.deep.equal(['/all/one', '/all/two']);
+      expect(repositoryStore.getState().openRepositories).to.have.lengthOf(0);
+
+      expect(await switchToAllWorkspace()).to.be.true;
+      expect(workspaceStore.getState().activeWorkspaceId).to.be.null;
+      expect(workspaceStore.getState().allWorkspacePaths).to.deep.equal([]);
+      expect(
+        repositoryStore.getState().openRepositories.map((r) => r.repository.path),
+      ).to.deep.equal(['/all/one', '/all/two']);
+    });
   });
 
   describe('deleteWorkspace', () => {
@@ -383,7 +416,10 @@ describe('workspace.service', () => {
       const raw = localStorage.getItem('gittab-workspaces');
       expect(raw).to.not.be.null;
       const parsed = JSON.parse(raw!) as { state: Record<string, unknown> };
-      expect(parsed.state).to.deep.equal({ activeWorkspaceId: 'ws-1' });
+      expect(parsed.state).to.deep.equal({
+        activeWorkspaceId: 'ws-1',
+        allWorkspacePaths: [],
+      });
       expect('batchOperation' in parsed.state).to.be.false;
 
       workspaceStore.getState().reset();

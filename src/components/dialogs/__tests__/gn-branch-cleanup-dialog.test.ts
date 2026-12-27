@@ -1925,4 +1925,211 @@ describe('gn-branch-cleanup-dialog (fixture)', () => {
       expect(secondaryBtn.textContent?.trim()).to.equal('Close');
     });
   });
+
+  // ── Worktree-first cleanup & Option 2 split inspector ──────────────────
+  describe('worktree-first cleanup & Option 2 split inspector', () => {
+    it('auto-selects clean linked worktree branch, removes worktree before branch, and prunes worktrees', async () => {
+      const cleanWtCandidate = createCandidate('feature/pq-105-permissions', 'merged', {
+        aheadBehind: { ahead: 0, behind: 1 },
+        mergeKind: 'squash',
+        linkedWorktree: {
+          path: '/worktrees/pq-105-permissions',
+          isLocked: false,
+          lockReason: null,
+          uncommittedCount: 0,
+          isPrunable: false,
+        },
+      });
+
+      const el = await renderAndOpen([cleanWtCandidate]);
+      const chip = el.shadowRoot!.querySelector('.worktree-chip.clean');
+      expect(chip).to.not.be.null;
+      expect(chip!.textContent).to.include('pq-105-permissions');
+      expect(chip!.textContent).to.include('clean');
+
+      const inspector = el.shadowRoot!.querySelector('.inspector-panel');
+      expect(inspector!.textContent).to.include('Cleanup Plan & Impact Preview');
+      expect(inspector!.textContent).to.include('pq-105-permissions (clean)');
+
+      const summary = el.shadowRoot!.querySelector('.footer-summary');
+      expect(summary!.textContent).to.include('1 branch selected');
+      expect(summary!.textContent).to.include('1 worktree removed first');
+
+      clearHistory();
+      const deleteBtn = el.shadowRoot!.querySelector('.btn-danger') as HTMLButtonElement;
+      deleteBtn.click();
+      await waitUntil(
+        () => el.shadowRoot!.querySelector('.progress-banner.completed') !== null,
+        'cleanup completes',
+      );
+
+      const order = invokeHistory
+        .filter((h) => ['remove_worktree', 'delete_branch', 'prune_worktrees'].includes(h.command))
+        .map((h) => h.command);
+      expect(order).to.deep.equal(['remove_worktree', 'delete_branch', 'prune_worktrees']);
+
+      const rmArgs = findCommands('remove_worktree')[0].args as Record<string, unknown>;
+      expect(rmArgs.worktreePath).to.equal('/worktrees/pq-105-permissions');
+      expect(rmArgs.force).to.equal(false);
+    });
+
+    it('flags dirty linked worktree as warning, skips auto-select, and force-removes only when checked', async () => {
+      const dirtyWtCandidate = createCandidate('feature/pq-109-sessions', 'merged', {
+        aheadBehind: { ahead: 0, behind: 1 },
+        linkedWorktree: {
+          path: '/worktrees/pq-109-sessions',
+          isLocked: false,
+          lockReason: null,
+          uncommittedCount: 2,
+          isPrunable: false,
+        },
+      });
+
+      const el = await renderAndOpen([dirtyWtCandidate]);
+      const chip = el.shadowRoot!.querySelector('.worktree-chip.dirty');
+      expect(chip).to.not.be.null;
+      expect(chip!.textContent).to.include('2 uncommitted');
+      expect(el.shadowRoot!.querySelector('.risk-badge.warning')).to.not.be.null;
+
+      const checkbox = el.shadowRoot!.querySelector(
+        '.branch-item input[type="checkbox"]',
+      ) as HTMLInputElement;
+      expect(checkbox.checked).to.be.false;
+
+      checkbox.click();
+      await el.updateComplete;
+
+      expect(el.shadowRoot!.querySelector('.inspector-alert.warning')?.textContent).to.include(
+        'uncommitted changes',
+      );
+
+      clearHistory();
+      (el.shadowRoot!.querySelector('.btn-danger') as HTMLButtonElement).click();
+      await waitUntil(
+        () => el.shadowRoot!.querySelector('.progress-banner.completed') !== null,
+        'dirty worktree cleanup completes',
+      );
+
+      expect(confirmMessages()[0]).to.include('1 linked worktree will be removed first');
+      expect(confirmMessages()[0]).to.include('uncommitted changes');
+
+      const rmArgs = findCommands('remove_worktree')[0].args as Record<string, unknown>;
+      expect(rmArgs.force).to.equal(true);
+    });
+
+    it('blocks locked linked worktrees as protected and prevents selection', async () => {
+      const lockedCandidate = createCandidate('chore/ci-speed', 'merged', {
+        aheadBehind: { ahead: 0, behind: 0 },
+        linkedWorktree: {
+          path: '/worktrees/ci-speed',
+          isLocked: true,
+          lockReason: 'running deploy',
+          uncommittedCount: 0,
+          isPrunable: false,
+        },
+      });
+
+      const el = await renderAndOpen([lockedCandidate]);
+      expect(el.shadowRoot!.querySelector('.worktree-chip.locked')).to.not.be.null;
+      expect(el.shadowRoot!.querySelector('.protected-badge')).to.not.be.null;
+      const checkbox = el.shadowRoot!.querySelector(
+        '.branch-item input[type="checkbox"]',
+      ) as HTMLInputElement;
+      expect(checkbox.disabled).to.be.true;
+      expect(checkbox.checked).to.be.false;
+      expect(el.shadowRoot!.querySelector('.inspector-alert.info')?.textContent).to.include(
+        'locked',
+      );
+    });
+
+    it('skips delete_branch and marks branch failed when remove_worktree fails', async () => {
+      const cleanWtCandidate = createCandidate('feature/stuck', 'merged', {
+        aheadBehind: { ahead: 0, behind: 0 },
+        linkedWorktree: {
+          path: '/worktrees/stuck',
+          isLocked: false,
+          lockReason: null,
+          uncommittedCount: 0,
+          isPrunable: false,
+        },
+      });
+
+      const el = await renderAndOpen([cleanWtCandidate]);
+      const baseMock = mockInvoke;
+      mockInvoke = async (command: string, args?: unknown) => {
+        if (command === 'remove_worktree') {
+          throw new Error('permission denied');
+        }
+        return baseMock(command, args);
+      };
+
+      clearHistory();
+      (el.shadowRoot!.querySelector('.btn-danger') as HTMLButtonElement).click();
+      await waitUntil(
+        () => el.shadowRoot!.querySelector('.progress-banner.completed') !== null,
+        'cleanup finishes with failure',
+      );
+
+      expect(findCommands('remove_worktree').length).to.equal(1);
+      expect(findCommands('delete_branch').length).to.equal(0);
+      expect(el.shadowRoot!.querySelector('.branch-status-badge.failed')).to.not.be.null;
+      expect(el.shadowRoot!.querySelector('.branch-error-detail')?.textContent).to.include(
+        'Worktree removal failed',
+      );
+    });
+
+    it('filters by search, scope, and worktrees chip and updates Select Safe live', async () => {
+      const localWt = createCandidate('feature/wt-one', 'merged', {
+        aheadBehind: { ahead: 0, behind: 0 },
+        linkedWorktree: {
+          path: '/worktrees/wt-one',
+          isLocked: false,
+          lockReason: null,
+          uncommittedCount: 0,
+          isPrunable: false,
+        },
+      });
+      const localPlain = createCandidate('fix/plain', 'merged', {
+        aheadBehind: { ahead: 0, behind: 0 },
+      });
+      const remoteMerged = createCandidate('origin/feature/remote-one', 'merged', {
+        isRemote: true,
+        remoteName: 'origin',
+        shorthand: 'feature/remote-one',
+        aheadBehind: { ahead: 0, behind: 0 },
+      });
+
+      const el = await renderAndOpen([localWt, localPlain, remoteMerged]);
+      expect(el.shadowRoot!.querySelectorAll('.branch-item').length).to.equal(3);
+
+      // Remote filter
+      const scopeBtns = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.scope-btn'));
+      scopeBtns.find((b) => b.textContent?.trim() === 'Remote')!.click();
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelectorAll('.branch-item').length).to.equal(1);
+      expect(el.shadowRoot!.querySelector('.branch-name-text')?.textContent?.trim()).to.equal(
+        'origin/feature/remote-one',
+      );
+
+      // All + Worktrees filter
+      scopeBtns.find((b) => b.textContent?.trim() === 'All')!.click();
+      el.shadowRoot!.querySelector<HTMLButtonElement>('.worktrees-filter-btn')!.click();
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelectorAll('.branch-item').length).to.equal(1);
+      expect(el.shadowRoot!.querySelector('.branch-name')?.textContent?.trim()).to.equal(
+        'feature/wt-one',
+      );
+
+      // Clear Worktrees filter and search by text
+      el.shadowRoot!.querySelector<HTMLButtonElement>('.worktrees-filter-btn')!.click();
+      const search = el.shadowRoot!.querySelector<HTMLInputElement>('.filter-search')!;
+      search.value = 'plain';
+      search.dispatchEvent(new Event('input'));
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelectorAll('.branch-item').length).to.equal(1);
+      expect(el.shadowRoot!.querySelector('.branch-name')?.textContent?.trim()).to.equal(
+        'fix/plain',
+      );
+    });
+  });
 });

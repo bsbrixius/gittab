@@ -9,7 +9,7 @@ import { sharedStyles } from '../../styles/shared-styles.ts';
 import * as workspaceService from '../../services/workspace.service.ts';
 import { WORKSPACE_COLORS } from '../../services/workspace.service.ts';
 import * as gitService from '../../services/git.service.ts';
-import { openRepositoryDialog, openDialog, saveDialog, showConfirm } from '../../services/dialog.service.ts';
+import { openDialog, saveDialog, showConfirm } from '../../services/dialog.service.ts';
 import { showToast } from '../../services/notification.service.ts';
 import { repositoryStore } from '../../stores/index.ts';
 import { workspaceStore } from '../../stores/workspace.store.ts';
@@ -872,21 +872,23 @@ export class GnWorkspaceManagerDialog extends LitElement {
     }
   }
 
-  private async handleAddRepo(): Promise<void> {
+  /** Reload workspaces and active workspace repository status. */
+  public async refreshWorkspaces(): Promise<void> {
+    await this.loadWorkspaces();
+    await this.refreshStatus();
+  }
+
+  private handleAddRepo(): void {
     const ws = this.selectedWorkspace;
     if (!ws) return;
 
-    const path = await openRepositoryDialog();
-    if (!path) return;
-
-    const name = path.split('/').pop() ?? path;
-    const result = await workspaceService.addRepositoryToWorkspace(ws.id, path, name);
-    if (result.success) {
-      await this.loadWorkspaces();
-      await this.refreshStatus();
-    } else {
-      showToast(result.error?.message || 'Failed to add repository', 'error');
-    }
+    this.dispatchEvent(
+      new CustomEvent('open-repository-manager-for-workspace', {
+        detail: { workspaceId: ws.id },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   private async handleRemoveRepo(path: string): Promise<void> {
@@ -1010,6 +1012,11 @@ export class GnWorkspaceManagerDialog extends LitElement {
       store.setActiveByPath(lastOpenedPath);
     }
 
+    if (workspaceStore.getState().activeWorkspaceId === null) {
+      workspaceStore
+        .getState()
+        .setAllWorkspacePaths(store.openRepositories.map((r) => r.repository.path));
+    }
     workspaceStore.getState().setActiveWorkspaceId(ws.id);
     await workspaceService.updateWorkspaceLastOpened(ws.id);
 

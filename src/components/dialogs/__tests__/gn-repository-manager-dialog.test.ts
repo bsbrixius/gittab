@@ -1316,4 +1316,135 @@ describe('gn-repository-manager-dialog', () => {
       expect(allText(el)).to.not.contain('.git');
     });
   });
+
+  describe('targetWorkspaceId picker mode (opened from Workspace Manager)', () => {
+    beforeEach(() => {
+      const store = repositoryManagerStore.getState();
+      store.addRootFolder('C:\\Development');
+      store.setRootScanResult(
+        'C:\\Development',
+        makeScanResult({
+          root: 'C:\\Development',
+          repositories: [
+            { path: 'C:\\Development\\PraQuando\\_base', name: '_base', isBare: false },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\pra-quando-api',
+              name: 'pra-quando-api',
+              isBare: false,
+            },
+            {
+              path: 'C:\\Development\\PraQuando\\_base\\pra-quando-app',
+              name: 'pra-quando-app',
+              isBare: false,
+            },
+          ],
+        }),
+      );
+
+      const targetWs = makeWorkspace({
+        id: 'ws-target',
+        name: 'Target WS',
+        repositories: [
+          { path: 'c:/development/praquando/_base/pra-quando-api', name: 'pra-quando-api' },
+        ],
+      });
+      workspaceStore.getState().setWorkspaces([targetWs]);
+      workspaceStore.getState().setActiveWorkspaceId(null);
+
+      mockResponses['add_repository_to_workspace'] = (args) => {
+        const current = workspaceStore.getState().workspaces.find((w) => w.id === args.workspaceId)!;
+        return {
+          ...current,
+          repositories: [
+            ...current.repositories,
+            { path: args.path as string, name: args.name as string },
+          ],
+        };
+      };
+    });
+
+    it('adds a single clicked repo to targetWorkspaceId without opening a tab and emits workspace-repos-added', async () => {
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.targetWorkspaceId = 'ws-target';
+
+      let addedEvent: { workspaceId: string; addedCount: number } | null = null;
+      let closed = false;
+      el.addEventListener('workspace-repos-added', ((e: CustomEvent<{ workspaceId: string; addedCount: number }>) => {
+        addedEvent = e.detail;
+      }) as EventListener);
+      el.addEventListener('close', () => {
+        closed = true;
+      });
+
+      el.open = true;
+      await el.updateComplete;
+
+      expect(query(el, '.modal-title')?.textContent?.trim()).to.equal(
+        'Add Repositories to Target WS',
+      );
+      expect(query(el, '.header-kbd')).to.equal(null);
+
+      // Expand PraQuando -> _base -> click _base root item
+      queryAll<HTMLElement>(el, '.folder-row')
+        .find((f) => f.querySelector('.folder-name')?.textContent?.trim() === 'PraQuando')!
+        .click();
+      await el.updateComplete;
+      queryAll<HTMLElement>(el, '.folder-row')
+        .find((f) => f.querySelector('.folder-name')?.textContent?.trim() === '_base')!
+        .click();
+      await el.updateComplete;
+
+      queryAll<HTMLElement>(el, '.repo-item')
+        .find((r) => r.querySelector('.repo-name')?.textContent?.trim() === '_base')!
+        .click();
+
+      await waitUntil(() => closed, 'dialog closes after adding');
+      expect(addedEvent).to.deep.equal({ workspaceId: 'ws-target', addedCount: 1 });
+      expect(repositoryStore.getState().openRepositories).to.have.lengthOf(0);
+      expect(
+        invokeCallArgs.some((c) => c.command === 'open_repository'),
+        'picker mode must not open repository tabs',
+      ).to.equal(false);
+      expect(
+        workspaceStore.getState().workspaces.find((w) => w.id === 'ws-target')?.repositories,
+      ).to.have.lengthOf(2);
+    });
+
+    it('bulk adds checked folder repos to targetWorkspaceId skipping duplicates and without opening tabs', async () => {
+      const el = await fixture<GnRepositoryManagerDialog>(
+        html`<gn-repository-manager-dialog></gn-repository-manager-dialog>`,
+      );
+      el.targetWorkspaceId = 'ws-target';
+
+      let addedEvent: { workspaceId: string; addedCount: number } | null = null;
+      let closed = false;
+      el.addEventListener('workspace-repos-added', ((e: CustomEvent<{ workspaceId: string; addedCount: number }>) => {
+        addedEvent = e.detail;
+      }) as EventListener);
+      el.addEventListener('close', () => {
+        closed = true;
+      });
+
+      el.open = true;
+      await el.updateComplete;
+
+      query<HTMLInputElement>(
+        el,
+        'input[aria-label="Select all repositories in PraQuando"]',
+      )!.click();
+      await el.updateComplete;
+
+      const bulkBtn = query<HTMLButtonElement>(el, '.bulk-open-btn')!;
+      expect(bulkBtn.textContent?.trim()).to.equal('Add 3 to "Target WS"');
+      bulkBtn.click();
+
+      await waitUntil(() => closed, 'dialog closes after bulk add');
+      expect(addedEvent).to.deep.equal({ workspaceId: 'ws-target', addedCount: 2 });
+      expect(repositoryStore.getState().openRepositories).to.have.lengthOf(0);
+      const addCalls = invokeCallArgs.filter((c) => c.command === 'add_repository_to_workspace');
+      expect(addCalls.map((c) => c.args.name).sort()).to.deep.equal(['_base', 'pra-quando-app']);
+    });
+  });
 });

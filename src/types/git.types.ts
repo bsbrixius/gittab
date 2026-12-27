@@ -619,6 +619,14 @@ export type SortDirection = 'asc' | 'desc';
  * A branch that is a candidate for cleanup, returned by the backend.
  * Uses graph_descendant_of for accurate merge detection.
  */
+export interface CleanupWorktreeInfo {
+  path: string;
+  isLocked: boolean;
+  lockReason?: string | null;
+  uncommittedCount: number;
+  isPrunable: boolean;
+}
+
 export interface CleanupCandidate {
   name: string;
   shorthand: string;
@@ -637,6 +645,10 @@ export interface CleanupCandidate {
    * merge"). Null when the branch is not merged.
    */
   mergeKind?: CleanupMergeKind | null;
+  /**
+   * Linked (non-main, non-current) worktree that has this branch checked out.
+   */
+  linkedWorktree?: CleanupWorktreeInfo | null;
 }
 
 export type CleanupMergeKind = 'ancestor' | 'rebase' | 'squash';

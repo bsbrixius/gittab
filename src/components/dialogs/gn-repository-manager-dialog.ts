@@ -206,7 +206,7 @@ export class GnRepositoryManagerDialog extends LitElement {
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: var(--z-modal, 200);
+        z-index: calc(var(--z-modal, 200) + 10);
       }
 
       :host([open]) {
@@ -927,6 +927,7 @@ export class GnRepositoryManagerDialog extends LitElement {
   ];
 
   @property({ type: Boolean, reflect: true }) open = false;
+  @property({ type: String }) targetWorkspaceId: string | null = null;
 
   @state() private rootFolders: string[] = [];
   @state() private scanCache: Record<string, CachedRootScan> = {};
@@ -1012,6 +1013,8 @@ export class GnRepositoryManagerDialog extends LitElement {
       this.checkedRepoKeys = new Set();
       this.error = '';
       this.syncStores();
+    } else if (changedProps.has('targetWorkspaceId')) {
+      this.syncStores();
     }
   }
 
@@ -1074,9 +1077,10 @@ export class GnRepositoryManagerDialog extends LitElement {
       repoState.openRepositories.map((r) => normalizeRepoPathKey(r.repository.path)),
     );
 
-    this.activeWorkspaceId = wsState.activeWorkspaceId;
-    const activeWs = wsState.activeWorkspaceId
-      ? wsState.workspaces.find((w) => w.id === wsState.activeWorkspaceId)
+    const effectiveWsId = this.targetWorkspaceId ?? wsState.activeWorkspaceId;
+    this.activeWorkspaceId = effectiveWsId;
+    const activeWs = effectiveWsId
+      ? wsState.workspaces.find((w) => w.id === effectiveWsId)
       : undefined;
     this.activeWorkspaceName = activeWs?.name ?? null;
     this.activeWorkspaceRepoKeys = new Set(
@@ -1846,12 +1850,63 @@ export class GnRepositoryManagerDialog extends LitElement {
     };
   }
 
+  private async addRepoToTargetWorkspace(
+    targetWorkspaceId: string,
+    repo: DiscoveredRepository,
+  ): Promise<{ added: boolean; alreadyInWorkspace: boolean; error?: string }> {
+    const wsState = workspaceStore.getState();
+    const targetWs = wsState.workspaces.find((w) => w.id === targetWorkspaceId);
+    const repoKey = normalizeRepoPathKey(repo.path);
+    const alreadyInWorkspace =
+      targetWs?.repositories.some((r) => normalizeRepoPathKey(r.path) === repoKey) ?? false;
+
+    if (alreadyInWorkspace) {
+      return { added: false, alreadyInWorkspace: true };
+    }
+
+    const addResult = await addRepositoryToWorkspace(targetWorkspaceId, repo.path, repo.name);
+    if (addResult.success && addResult.data) {
+      workspaceStore.getState().addOrUpdateWorkspace(addResult.data);
+      return { added: true, alreadyInWorkspace: false };
+    }
+    return {
+      added: false,
+      alreadyInWorkspace: false,
+      error: addResult.error?.message ?? 'Failed to add repository to workspace',
+    };
+  }
+
   private async handleSelectRepo(repo: DiscoveredRepository): Promise<void> {
     if (this.isOpening) return;
     this.isOpening = true;
     this.error = '';
 
     try {
+      if (this.targetWorkspaceId) {
+        const result = await this.addRepoToTargetWorkspace(this.targetWorkspaceId, repo);
+        if (result.error) {
+          this.error = result.error;
+          showToast(result.error, 'error');
+          return;
+        }
+        const wsName = this.activeWorkspaceName ?? 'workspace';
+        this.dispatchEvent(
+          new CustomEvent('workspace-repos-added', {
+            detail: { workspaceId: this.targetWorkspaceId, addedCount: result.added ? 1 : 0 },
+            bubbles: true,
+            composed: true,
+          }),
+        );
+        showToast(
+          result.added
+            ? `Added ${repo.name} to "${wsName}"`
+            : `${repo.name} is already in "${wsName}"`,
+          result.added ? 'success' : 'info',
+        );
+        this.close();
+        return;
+      }
+
       const result = await this.openAndMaybePersistToWorkspace(repo);
       if (result.error) {
         this.error = result.error;
@@ -1879,6 +1934,74 @@ export class GnRepositoryManagerDialog extends LitElement {
 
     this.isOpening = true;
     this.error = '';
+
+    if (this.targetWorkspaceId) {
+      const targetId = this.targetWorkspaceId;
+      const wsName = this.activeWorkspaceName ?? 'workspace';
+      let added = 0;
+      let alreadyInWorkspace = 0;
+      const failures: string[] = [];
+
+      try {
+        for (const repo of repos) {
+          const result = await this.addRepoToTargetWorkspace(targetId, repo);
+          if (result.error) {
+            failures.push(`${repo.name}: ${result.error}`);
+          } else if (result.added) {
+            added++;
+          } else if (result.alreadyInWorkspace) {
+            alreadyInWorkspace++;
+          }
+        }
+      } finally {
+        this.isOpening = false;
+      }
+
+      if (added > 0) {
+        this.dispatchEvent(
+          new CustomEvent('workspace-repos-added', {
+            detail: { workspaceId: targetId, addedCount: added },
+            bubbles: true,
+            composed: true,
+          }),
+        );
+      }
+
+      if (failures.length > 0) {
+        this.error =
+          failures.length === 1
+            ? `Could not add ${failures[0]}`
+            : `Could not add ${failures.length} of ${repos.length} repositories: ${failures.join('; ')}`;
+        showToast(
+          added > 0
+            ? `Added ${added} of ${repos.length} repositories to "${wsName}"`
+            : `Could not add selected repositories to "${wsName}"`,
+          added > 0 ? 'warning' : 'error',
+        );
+        return;
+      }
+
+      if (added > 0) {
+        showToast(
+          added === 1
+            ? `Added 1 repository to "${wsName}"`
+            : `Added ${added} repositories to "${wsName}"`,
+          'success',
+        );
+      } else if (alreadyInWorkspace > 0) {
+        showToast(
+          alreadyInWorkspace === 1
+            ? `That repository is already in "${wsName}"`
+            : `Those ${alreadyInWorkspace} repositories are already in "${wsName}"`,
+          'info',
+        );
+      }
+
+      this.checkedRepoKeys = new Set();
+      this.close();
+      return;
+    }
+
     let opened = 0;
     let alreadyOpen = 0;
     const failures: string[] = [];
@@ -2244,8 +2367,12 @@ export class GnRepositoryManagerDialog extends LitElement {
             >
               <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.3 1.5h4.7A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z"></path>
             </svg>
-            <span class="modal-title">Repository Manager</span>
-            <kbd class="header-kbd">Ctrl+T</kbd>
+            <span class="modal-title">${this.targetWorkspaceId
+              ? this.activeWorkspaceName
+                ? `Add Repositories to ${this.activeWorkspaceName}`
+                : 'Add Repositories to Workspace'
+              : 'Repository Manager'}</span>
+            ${this.targetWorkspaceId ? nothing : html`<kbd class="header-kbd">Ctrl+T</kbd>`}
           </div>
           <button
             class="modal-close-btn"
@@ -2419,7 +2546,9 @@ export class GnRepositoryManagerDialog extends LitElement {
                 </div>
                 ${this.activeWorkspaceName
                   ? html`<span class="workspace-context">
-                      Adds to workspace: ${this.activeWorkspaceName}
+                      ${this.targetWorkspaceId
+                        ? `Adding to "${this.activeWorkspaceName}"`
+                        : `Adds to workspace: ${this.activeWorkspaceName}`}
                     </span>`
                   : nothing}
               `}

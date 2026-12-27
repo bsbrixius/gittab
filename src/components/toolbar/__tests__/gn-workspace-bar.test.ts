@@ -115,18 +115,32 @@ describe('gn-workspace-bar', () => {
     expect(el.style.getPropertyValue('--workspace-accent')).to.equal('#81c784');
   });
 
-  it('clicking All clears activeWorkspaceId without closing open repositories', async () => {
+  it('clicking All clears activeWorkspaceId and restores saved All tabs', async () => {
     workspaceStore.getState().setWorkspaces([wsAlpha]);
     workspaceStore.getState().setActiveWorkspaceId('ws-alpha');
+    workspaceStore.getState().setAllWorkspacePaths(['/all/first', '/all/second']);
     repositoryStore.getState().addRepository(mockRepo('/work/a1'));
+    mockInvoke = (command: string, args?: unknown) => {
+      if (command === 'open_repository') {
+        return Promise.resolve(mockRepo((args as { path: string }).path));
+      }
+      return Promise.resolve(null);
+    };
     const el = await createBar();
 
     const allTab = el.shadowRoot!.querySelector('.workspace-tab-all') as HTMLButtonElement;
     allTab.click();
+    await waitUntil(
+      () => repositoryStore.getState().openRepositories.length === 3,
+      'restored All tabs plus previously open tab',
+    );
     await el.updateComplete;
 
     expect(workspaceStore.getState().activeWorkspaceId).to.be.null;
+    expect(workspaceStore.getState().allWorkspacePaths).to.deep.equal([]);
     expect(repositoryStore.getState().openRepositories.map((r) => r.repository.path)).to.deep.equal([
+      '/all/first',
+      '/all/second',
       '/work/a1',
     ]);
     expect(el.classList.contains('has-active-workspace')).to.be.false;

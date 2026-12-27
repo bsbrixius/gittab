@@ -8,6 +8,7 @@ import { showToast } from './notification.service.ts';
 import * as gitService from './git.service.ts';
 import { repositoryStore } from '../stores/repository.store.ts';
 import { workspaceStore } from '../stores/workspace.store.ts';
+import { normalizeRepoPathKey } from '../stores/repository-manager.store.ts';
 import { hasConfiguredRemote } from '../utils/remote-availability.ts';
 import { tryAcquireRefOp, releaseRefOp } from '../utils/ref-lock.ts';
 import type {
@@ -84,6 +85,15 @@ export async function switchToWorkspace(workspace: Workspace): Promise<boolean> 
   workspaceStore.getState().setLoading(true);
 
   try {
+    // Snapshot the "All" workspace's open tabs before leaving it so switching
+    // back to "All" can restore them after a named workspace replaces the strip.
+    if (workspaceStore.getState().activeWorkspaceId === null) {
+      const currentAllPaths = repositoryStore
+        .getState()
+        .openRepositories.map((r) => r.repository.path);
+      workspaceStore.getState().setAllWorkspacePaths(currentAllPaths);
+    }
+
     if (workspace.repositories.length === 0) {
       repositoryStore.getState().replaceOpenRepositories([]);
       workspaceStore.getState().setActiveWorkspaceId(workspace.id);
@@ -154,6 +164,77 @@ export async function switchToWorkspace(workspace: Workspace): Promise<boolean> 
       );
     }
 
+    return true;
+  } finally {
+    if (requestId === latestSwitchRequestId) {
+      workspaceStore.getState().setLoading(false);
+    }
+  }
+}
+
+/**
+ * Switch back to the "All" workspace (`activeWorkspaceId === null`), restoring
+ * any repository tabs that were open when the user last left "All" and keeping
+ * any tabs currently open as well.
+ */
+export async function switchToAllWorkspace(): Promise<boolean> {
+  const requestId = ++latestSwitchRequestId;
+  const savedPaths = workspaceStore.getState().allWorkspacePaths;
+  workspaceStore.getState().setActiveWorkspaceId(null);
+
+  if (savedPaths.length === 0) {
+    return true;
+  }
+
+  workspaceStore.getState().setLoading(true);
+  try {
+    const currentOpen = repositoryStore.getState().openRepositories;
+    const openByKey = new Map(
+      currentOpen.map((r) => [normalizeRepoPathKey(r.repository.path), r.repository]),
+    );
+    const restoredRepos: Repository[] = [];
+    const seen = new Set<string>();
+
+    for (const path of savedPaths) {
+      const key = normalizeRepoPathKey(path);
+      if (!key || seen.has(key)) continue;
+
+      const existing = openByKey.get(key);
+      if (existing) {
+        seen.add(key);
+        restoredRepos.push(existing);
+        continue;
+      }
+
+      const result = await gitService.openRepository({ path });
+      if (requestId !== latestSwitchRequestId) {
+        return false;
+      }
+      if (result.success && result.data) {
+        seen.add(key);
+        restoredRepos.push(result.data);
+      }
+    }
+
+    for (const entry of currentOpen) {
+      const key = normalizeRepoPathKey(entry.repository.path);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      restoredRepos.push(entry.repository);
+    }
+
+    if (requestId !== latestSwitchRequestId) {
+      return false;
+    }
+
+    const currentActivePath = repositoryStore.getState().getActiveRepository()?.repository.path;
+    const preferredActivePath =
+      currentActivePath && restoredRepos.some((r) => r.path === currentActivePath)
+        ? currentActivePath
+        : restoredRepos[0]?.path;
+
+    repositoryStore.getState().replaceOpenRepositories(restoredRepos, preferredActivePath);
+    workspaceStore.getState().setAllWorkspacePaths([]);
     return true;
   } finally {
     if (requestId === latestSwitchRequestId) {

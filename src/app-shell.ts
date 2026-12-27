@@ -134,6 +134,7 @@ import './components/dialogs/gn-workspace-manager-dialog.ts';
 import './components/dialogs/gn-repository-manager-dialog.ts';
 import './components/dialogs/gn-workspace-switcher.ts';
 import type { GnRepositoryManagerDialog } from './components/dialogs/gn-repository-manager-dialog.ts';
+import type { GnWorkspaceManagerDialog } from './components/dialogs/gn-workspace-manager-dialog.ts';
 import type { GnWorkspaceSwitcher } from './components/dialogs/gn-workspace-switcher.ts';
 import './components/dialogs/gn-scan-repositories-dialog.ts';
 import './components/dialogs/gn-init-dialog.ts';
@@ -928,6 +929,7 @@ export class AppShell extends LitElement {
   @state() private repositoryScanMode: 'scan' | 'offer' = 'scan';
   @state() private workspaceManagerInitialId: string | null = null;
   @state() private workspaceManagerCreateNew = false;
+  @state() private repositoryManagerTargetWorkspaceId: string | null = null;
   /**
    * Bumped for every request to show the scan dialog. Dropping the SAME folder
    * onto an open dialog changes neither of the two properties above, so without
@@ -6119,6 +6121,7 @@ export class AppShell extends LitElement {
   };
 
   private handleOpenRepositoryManager = (): void => {
+    this.repositoryManagerTargetWorkspaceId = null;
     if (dialogs.isOpen('repositoryManager')) {
       const dialog = this.shadowRoot?.querySelector(
         'gn-repository-manager-dialog'
@@ -6127,6 +6130,20 @@ export class AppShell extends LitElement {
       return;
     }
     dialogs.open('repositoryManager');
+  };
+
+  private handleOpenRepositoryManagerForWorkspace = (
+    e: CustomEvent<{ workspaceId: string }>,
+  ): void => {
+    this.repositoryManagerTargetWorkspaceId = e.detail.workspaceId;
+    dialogs.open('repositoryManager');
+  };
+
+  private handleWorkspaceReposAdded = (): void => {
+    const wsDialog = this.shadowRoot?.querySelector(
+      'gn-workspace-manager-dialog',
+    ) as GnWorkspaceManagerDialog | null;
+    void wsDialog?.refreshWorkspaces();
   };
 
   private handleQuickSwitchWorkspace = (): void => {
@@ -6170,7 +6187,7 @@ export class AppShell extends LitElement {
     const nextIdx = (baseIdx + offset + slots.length) % slots.length;
     const nextId = slots[nextIdx];
     if (nextId === null) {
-      workspaceStore.getState().setActiveWorkspaceId(null);
+      void workspaceService.switchToAllWorkspace();
       return;
     }
     const target = workspaces.find((w) => w.id === nextId);
@@ -6181,7 +6198,7 @@ export class AppShell extends LitElement {
 
   private selectWorkspaceByIndex(index: number): void {
     if (index === 0) {
-      workspaceStore.getState().setActiveWorkspaceId(null);
+      void workspaceService.switchToAllWorkspace();
       return;
     }
     const target = workspaceStore.getState().workspaces[index - 1];
@@ -7289,12 +7306,18 @@ export class AppShell extends LitElement {
           dialogs.close('workspaceManager');
         }}
         @open-repo-file=${this.handleWorkspaceOpenRepoFile}
+        @open-repository-manager-for-workspace=${this.handleOpenRepositoryManagerForWorkspace}
         @workspace-batch-complete=${this.handleWorkspaceBatchComplete}
       ></gn-workspace-manager-dialog>
 
       <gn-repository-manager-dialog
         ?open=${dialogs.isOpen('repositoryManager')}
-        @close=${() => { dialogs.close('repositoryManager'); }}
+        .targetWorkspaceId=${this.repositoryManagerTargetWorkspaceId}
+        @workspace-repos-added=${this.handleWorkspaceReposAdded}
+        @close=${() => {
+          this.repositoryManagerTargetWorkspaceId = null;
+          dialogs.close('repositoryManager');
+        }}
       ></gn-repository-manager-dialog>
 
       <gn-workspace-switcher

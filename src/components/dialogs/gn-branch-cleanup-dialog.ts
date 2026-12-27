@@ -18,7 +18,12 @@ import { showConfirm } from '../../services/dialog.service.ts';
 import { showToast } from '../../services/notification.service.ts';
 import { openExternalUrl } from '../../utils/external-link.ts';
 import { settingsStore } from '../../stores/settings.store.ts';
-import type { Branch, CleanupCandidate, CleanupMergeKind } from '../../types/git.types.ts';
+import type {
+  Branch,
+  CleanupCandidate,
+  CleanupMergeKind,
+  CleanupWorktreeInfo,
+} from '../../types/git.types.ts';
 import './gn-modal.ts';
 import type { GnModal } from './gn-modal.ts';
 import {
@@ -28,8 +33,15 @@ import {
 } from '../../utils/ref-lock.ts';
 
 type CleanupTab = 'merged' | 'stale' | 'gone';
+type ScopeFilter = 'all' | 'local' | 'remote';
 type RiskLevel = 'safe' | 'warning' | 'danger';
-type BranchDeleteStatus = 'pending' | 'deleting' | 'deleted' | 'failed' | 'kept';
+type BranchDeleteStatus =
+  | 'pending'
+  | 'removing-worktree'
+  | 'deleting'
+  | 'deleted'
+  | 'failed'
+  | 'kept';
 
 interface BranchDeleteState {
   status: BranchDeleteStatus;
@@ -45,6 +57,12 @@ interface CleanupBranch {
   riskReason: string;
   isProtected: boolean;
   protectedReason?: string;
+  linkedWorktree?: CleanupWorktreeInfo | null;
+}
+
+function worktreeFolderName(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] ?? path;
 }
 
 const BUILTIN_PROTECTED = ['main', 'master', 'develop', 'development', 'staging', 'production'];
@@ -74,11 +92,68 @@ export class GnBranchCleanupDialog extends LitElement {
     sharedStyles,
     buttonStyles,
     css`
+      .cleanup-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+        width: 920px;
+        max-width: calc(90vw - 2px);
+        min-height: 430px;
+        max-height: 62vh;
+      }
+
+      @media (max-width: 760px) {
+        .cleanup-layout {
+          grid-template-columns: 1fr;
+          width: auto;
+          max-height: 70vh;
+          overflow-y: auto;
+        }
+      }
+
+      .main-column {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        border-right: 1px solid var(--color-border);
+      }
+
+      @media (max-width: 760px) {
+        .main-column {
+          border-right: none;
+          border-bottom: 1px solid var(--color-border);
+        }
+      }
+
+      .tabs-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--color-border);
+        padding-right: var(--spacing-md);
+        gap: var(--spacing-sm);
+        background: var(--color-bg-secondary);
+      }
+
       .tabs {
         display: flex;
-        border-bottom: 1px solid var(--color-border);
         padding: 0 var(--spacing-md);
         gap: 0;
+      }
+
+      .repo-pill {
+        font-size: 11px;
+        font-family: var(--font-family-mono, var(--font-mono));
+        color: var(--color-text-secondary);
+        background: var(--color-bg-tertiary);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-full);
+        padding: 2px 8px;
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .tab {
@@ -94,6 +169,7 @@ export class GnBranchCleanupDialog extends LitElement {
         cursor: pointer;
         border-bottom: 2px solid transparent;
         transition: all var(--transition-fast);
+        white-space: nowrap;
       }
 
       .tab:hover {
@@ -102,8 +178,8 @@ export class GnBranchCleanupDialog extends LitElement {
       }
 
       .tab.active {
-        color: var(--color-primary);
-        border-bottom-color: var(--color-primary);
+        color: var(--color-accent, var(--color-primary));
+        border-bottom-color: var(--color-accent, var(--color-primary));
       }
 
       .tab-badge {
@@ -116,14 +192,95 @@ export class GnBranchCleanupDialog extends LitElement {
       }
 
       .tab.active .tab-badge {
-        background: var(--color-primary-bg);
-        color: var(--color-primary);
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        color: var(--color-accent, var(--color-primary));
+      }
+
+      .filter-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 8px var(--spacing-md);
+        border-bottom: 1px solid var(--color-border);
+        background: var(--color-bg-tertiary);
+      }
+
+      .filter-search {
+        flex: 1 1 180px;
+        min-width: 140px;
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-primary);
+        color: var(--color-text-primary);
+        font-size: var(--font-size-xs);
+        outline: none;
+      }
+
+      .filter-search:focus {
+        border-color: var(--color-accent, var(--color-primary));
+        box-shadow: 0 0 0 1px var(--color-accent-bg, var(--color-primary-bg));
+      }
+
+      .filter-chip {
+        padding: 3px 8px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-secondary);
+        color: var(--color-text-secondary);
+        font-size: 11px;
+        font-weight: var(--font-weight-medium);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+      }
+
+      .filter-chip:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
+      }
+
+      .filter-chip.active {
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        border-color: color-mix(in srgb, var(--color-accent, var(--color-primary)) 45%, transparent);
+        color: var(--color-accent, var(--color-primary));
+      }
+
+      .scope-group {
+        display: inline-flex;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        overflow: hidden;
+      }
+
+      .scope-btn {
+        border: none;
+        background: var(--color-bg-secondary);
+        color: var(--color-text-secondary);
+        font-size: 11px;
+        font-weight: var(--font-weight-medium);
+        padding: 3px 7px;
+        cursor: pointer;
+      }
+
+      .scope-btn + .scope-btn {
+        border-left: 1px solid var(--color-border);
+      }
+
+      .scope-btn:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
+      }
+
+      .scope-btn.active {
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        color: var(--color-accent, var(--color-primary));
       }
 
       .content-area {
-        min-width: 500px;
-        min-height: 300px;
-        max-height: 400px;
+        flex: 1;
+        min-height: 240px;
         overflow-y: auto;
       }
 
@@ -338,7 +495,7 @@ export class GnBranchCleanupDialog extends LitElement {
       }
 
       .branch-item.deleting {
-        background: var(--color-primary-bg, rgba(59, 130, 246, 0.08));
+        background: var(--color-accent-bg, var(--color-primary-bg));
       }
 
       .branch-item.deleted {
@@ -372,8 +529,8 @@ export class GnBranchCleanupDialog extends LitElement {
       }
 
       .branch-status-badge.deleting {
-        background: var(--color-primary-bg, rgba(59, 130, 246, 0.15));
-        color: var(--color-primary);
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        color: var(--color-accent, var(--color-primary));
       }
 
       .branch-status-badge.deleting svg {
@@ -451,8 +608,8 @@ export class GnBranchCleanupDialog extends LitElement {
       }
 
       .pr-badge.open-pr {
-        background: var(--color-primary-bg, rgba(59, 130, 246, 0.15));
-        color: var(--color-primary);
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        color: var(--color-accent, var(--color-primary));
         cursor: pointer;
       }
 
@@ -559,25 +716,175 @@ export class GnBranchCleanupDialog extends LitElement {
         opacity: 0.9;
       }
 
-      .prune-option {
+      .worktree-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        align-self: flex-start;
+        font-size: 10.5px;
+        font-family: var(--font-family-mono, var(--font-mono));
+        padding: 1px 6px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        margin-top: 2px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .worktree-chip.clean {
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        color: var(--color-accent, var(--color-primary));
+        border-color: color-mix(in srgb, var(--color-accent, var(--color-primary)) 35%, transparent);
+      }
+
+      .worktree-chip.dirty {
+        background: var(--color-warning-bg);
+        color: var(--color-warning);
+        border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+      }
+
+      .worktree-chip.locked {
+        background: var(--color-bg-tertiary);
+        color: var(--color-text-muted);
+        border-color: var(--color-border-strong);
+      }
+
+      .inspector-panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-md);
+        background: var(--color-bg-tertiary);
+        overflow-y: auto;
+        min-width: 0;
+      }
+
+      .inspector-title {
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-semibold);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--color-text-secondary);
+        margin: 0;
+      }
+
+      .phase-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-secondary);
+      }
+
+      .phase-header {
         display: flex;
         align-items: center;
-        padding: var(--spacing-xs) var(--spacing-md);
-        border-top: 1px solid var(--color-border);
-        font-size: var(--font-size-sm);
+        justify-content: space-between;
+        gap: 6px;
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
+      }
+
+      .phase-count {
+        font-family: var(--font-family-mono, var(--font-mono));
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: var(--radius-full);
+        background: var(--color-accent-bg, var(--color-primary-bg));
+        color: var(--color-accent, var(--color-primary));
+      }
+
+      .phase-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-height: 92px;
+        overflow-y: auto;
+      }
+
+      .phase-list li {
+        font-size: 11px;
+        font-family: var(--font-family-mono, var(--font-mono));
+        color: var(--color-text-secondary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .phase-empty {
+        font-size: 11px;
+        color: var(--color-text-muted);
+      }
+
+      .phase-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 10px;
+        font-size: 11px;
         color: var(--color-text-secondary);
       }
 
-      .prune-option label {
+      .phase-metrics strong {
+        color: var(--color-text-primary);
+        font-family: var(--font-family-mono, var(--font-mono));
+      }
+
+      .inspector-alert {
+        padding: 7px 9px;
+        border-radius: var(--radius-sm);
+        font-size: 11px;
+        line-height: 1.4;
+      }
+
+      .inspector-alert.warning {
+        background: var(--color-warning-bg);
+        color: var(--color-warning);
+        border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
+      }
+
+      .inspector-alert.info {
+        background: var(--color-bg-secondary);
+        color: var(--color-text-secondary);
+        border: 1px solid var(--color-border);
+      }
+
+      .inspector-options {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: auto;
+        padding-top: var(--spacing-xs);
+        border-top: 1px solid var(--color-border);
+      }
+
+      .prune-option,
+      .worktree-option {
         display: flex;
         align-items: center;
-        gap: var(--spacing-sm);
+        font-size: var(--font-size-xs);
+        color: var(--color-text-secondary);
+      }
+
+      .prune-option label,
+      .worktree-option label {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
         cursor: pointer;
         user-select: none;
       }
 
-      .prune-option input[type="checkbox"] {
-        accent-color: var(--color-primary);
+      .prune-option input[type="checkbox"],
+      .worktree-option input[type="checkbox"] {
+        accent-color: var(--color-accent, var(--color-primary));
       }
     `,
   ];
@@ -625,6 +932,10 @@ export class GnBranchCleanupDialog extends LitElement {
   @state() private goneUpstreamBranches: CleanupBranch[] = [];
   @state() private selectedBranches = new Set<string>();
   @state() private activeTab: CleanupTab = 'merged';
+  @state() private searchQuery = '';
+  @state() private scopeFilter: ScopeFilter = 'all';
+  @state() private worktreesOnly = false;
+  @state() private removeWorktreesFirst = true;
   @state() private deleting = false;
   @state() private pruneRemotes = true;
   @state() private prProviderTarget: PullRequestProviderTarget | null = null;
@@ -679,6 +990,10 @@ export class GnBranchCleanupDialog extends LitElement {
     this.goneUpstreamBranches = [];
     this.selectedBranches = new Set();
     this.activeTab = 'merged';
+    this.searchQuery = '';
+    this.scopeFilter = 'all';
+    this.worktreesOnly = false;
+    this.removeWorktreesFirst = true;
     this.deleting = false;
     this.pruneRemotes = true;
     this.prProviderTarget = null;
@@ -759,8 +1074,11 @@ export class GnBranchCleanupDialog extends LitElement {
           isStale: candidate.category === 'stale',
         };
 
+        const linkedWorktree = candidate.linkedWorktree ?? null;
+        const isLockedWorktree = Boolean(linkedWorktree?.isLocked);
         const isProtected =
           candidate.isProtected ||
+          isLockedWorktree ||
           this.isBuiltinProtected(candidate.name) ||
           this.isBuiltinProtected(candidate.shorthand);
         const protectedReason = isProtected ? this.getProtectedReason(candidate) : undefined;
@@ -778,6 +1096,7 @@ export class GnBranchCleanupDialog extends LitElement {
           ...risk,
           isProtected,
           protectedReason,
+          linkedWorktree,
         };
 
         switch (candidate.category) {
@@ -978,23 +1297,36 @@ export class GnBranchCleanupDialog extends LitElement {
     // counts distance from the UPSTREAM, which says nothing about whether
     // local deletion loses work.
     const merged = group.find((c) => c.category === 'merged');
+    const candidate = group[0];
+    const dirtyCount =
+      candidate.linkedWorktree && !candidate.linkedWorktree.isLocked
+        ? candidate.linkedWorktree.uncommittedCount
+        : 0;
+    const dirtySuffix =
+      dirtyCount > 0
+        ? `Linked worktree has ${dirtyCount} uncommitted change${dirtyCount === 1 ? '' : 's'}`
+        : '';
+
     if (merged) {
+      if (dirtyCount > 0) {
+        return { risk: 'warning', riskReason: dirtySuffix };
+      }
       return { risk: 'safe', riskReason: mergedReason(merged.mergeKind) };
     }
 
     // branch_cleanup.rs computes ahead_behind once per branch and clones it
     // into every category entry, so any entry of the group carries it.
-    const candidate = group[0];
 
     // aheadBehind is null when divergence could not be measured at all — a
     // branch that neither tracks an upstream nor is "gone". Coercing that to 0
     // would claim "fully merged" about work we simply cannot see.
     if (!candidate.aheadBehind) {
+      const baseReason = candidate.upstream
+        ? 'Unpushed work unknown — no upstream comparison available'
+        : 'No upstream configured — may contain unmerged work';
       return {
         risk: 'warning',
-        riskReason: candidate.upstream
-          ? 'Unpushed work unknown — no upstream comparison available'
-          : 'No upstream configured — may contain unmerged work',
+        riskReason: dirtySuffix ? `${baseReason}; ${dirtySuffix.toLowerCase()}` : baseReason,
       };
     }
 
@@ -1003,6 +1335,9 @@ export class GnBranchCleanupDialog extends LitElement {
     const isRemote = Boolean(candidate.isRemote);
 
     if (ahead === 0) {
+      if (dirtyCount > 0) {
+        return { risk: 'warning', riskReason: dirtySuffix };
+      }
       // A 'gone' branch with ahead === 0 is measured against HEAD, so it is
       // also emitted as 'merged' and the early return above already fired —
       // reaching here always means "nothing left to push to the upstream".
@@ -1013,9 +1348,10 @@ export class GnBranchCleanupDialog extends LitElement {
     }
 
     if (isGone) {
+      const baseReason = `Remote deleted with ${ahead} unpushed commit${ahead !== 1 ? 's' : ''}`;
       return {
         risk: 'danger',
-        riskReason: `Remote deleted with ${ahead} unpushed commit${ahead !== 1 ? 's' : ''}`,
+        riskReason: dirtySuffix ? `${baseReason}; ${dirtySuffix.toLowerCase()}` : baseReason,
       };
     }
 
@@ -1026,9 +1362,10 @@ export class GnBranchCleanupDialog extends LitElement {
       };
     }
 
+    const baseReason = `Has ${ahead} unpushed commit${ahead !== 1 ? 's' : ''}`;
     return {
       risk: 'warning',
-      riskReason: `Has ${ahead} unpushed commit${ahead !== 1 ? 's' : ''}`,
+      riskReason: dirtySuffix ? `${baseReason}; ${dirtySuffix.toLowerCase()}` : baseReason,
     };
   }
 
@@ -1037,6 +1374,11 @@ export class GnBranchCleanupDialog extends LitElement {
   }
 
   private getProtectedReason(candidate: CleanupCandidate): string {
+    if (candidate.linkedWorktree?.isLocked) {
+      return candidate.linkedWorktree.lockReason
+        ? `Worktree locked: ${candidate.linkedWorktree.lockReason}`
+        : 'Worktree is locked';
+    }
     if (BUILTIN_PROTECTED.includes(candidate.shorthand)) return 'Built-in protected branch';
     if (candidate.isProtected) return 'Protected by branch rule';
     return 'Protected';
@@ -1053,10 +1395,43 @@ export class GnBranchCleanupDialog extends LitElement {
     }
   }
 
+  private getFilteredTabBranches(): CleanupBranch[] {
+    const query = this.searchQuery.trim().toLowerCase();
+    return this.getActiveTabBranches().filter((cb) => {
+      if (this.scopeFilter === 'local' && cb.branch.isRemote) return false;
+      if (this.scopeFilter === 'remote' && !cb.branch.isRemote) return false;
+      if (this.worktreesOnly && !cb.linkedWorktree) return false;
+      if (!query) return true;
+      const haystack = [
+        cb.branch.name,
+        cb.branch.shorthand,
+        cb.lastCommitAuthor ?? '',
+        cb.lastCommitAuthorEmail ?? '',
+        cb.linkedWorktree?.path ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }
+
   private getSelectableBranches(): CleanupBranch[] {
-    return this.getActiveTabBranches().filter(
+    return this.getFilteredTabBranches().filter(
       (cb) => !cb.isProtected && this.branchStatusByName.get(cb.branch.name)?.status !== 'deleted',
     );
+  }
+
+  private handleSelectSafe(): void {
+    const safeBranches = this.getFilteredTabBranches().filter(
+      (cb) =>
+        !cb.isProtected &&
+        cb.risk === 'safe' &&
+        this.branchStatusByName.get(cb.branch.name)?.status !== 'deleted',
+    );
+    for (const cb of safeBranches) {
+      this.selectedBranches.add(cb.branch.name);
+    }
+    this.requestUpdate();
   }
 
   private isAllSelected(): boolean {
@@ -1166,6 +1541,12 @@ export class GnBranchCleanupDialog extends LitElement {
     this.deleting = true;
 
     const toDelete = this.selectedForDeletion();
+    const worktreesToRemove = this.removeWorktreesFirst
+      ? toDelete.filter((cb) => !cb.branch.isRemote && Boolean(cb.linkedWorktree))
+      : [];
+    const dirtyWorktreesToRemove = worktreesToRemove.filter(
+      (cb) => (cb.linkedWorktree?.uncommittedCount ?? 0) > 0,
+    );
 
     // Confirm the exact snapshot this invocation will delete. Safe branches
     // still remove refs and may be difficult to recover, so they need the same
@@ -1214,6 +1595,13 @@ export class GnBranchCleanupDialog extends LitElement {
           : count === 1
             ? '\n\nThis branch was reported as fully merged or otherwise safe to delete.'
             : '\n\nAll selected branches were reported as fully merged or otherwise safe to delete.';
+      const worktreeSummary =
+        worktreesToRemove.length > 0
+          ? `\n\n${worktreesToRemove.length} linked worktree${worktreesToRemove.length === 1 ? '' : 's'} will be removed first` +
+            (dirtyWorktreesToRemove.length > 0
+              ? ` (${dirtyWorktreesToRemove.length} with uncommitted changes that will be permanently discarded).`
+              : '.')
+          : '';
       const pruneSummary = this.pruneRemotes
         ? '\n\nRemote-tracking branches will also be pruned.'
         : '';
@@ -1239,6 +1627,7 @@ export class GnBranchCleanupDialog extends LitElement {
         `Delete ${count} ${scopeTitle}Branch${count === 1 ? '' : 'es'}?`,
         `${count} selected ${scopeBody}branch${count === 1 ? '' : 'es'} will be deleted.` +
           riskSummary +
+          worktreeSummary +
           `\n\n${names}.` +
           pruneSummary +
           '\n\nThis action cannot be undone. Continue?',
@@ -1251,6 +1640,7 @@ export class GnBranchCleanupDialog extends LitElement {
       }
     }
 
+    let worktreesRemoved = 0;
     let deleted = 0;
     let failed = 0;
     let kept = 0;
@@ -1309,6 +1699,32 @@ export class GnBranchCleanupDialog extends LitElement {
           console.error(`Failed to delete remote branch ${cb.branch.name}:`, result.error);
         }
         continue;
+      }
+
+      // Remove linked worktree BEFORE deleting its local branch so git does
+      // not reject the delete with "used by worktree".
+      if (this.removeWorktreesFirst && cb.linkedWorktree) {
+        this.setBranchStatus(cb.branch.name, { status: 'removing-worktree' });
+        this.deleteProgressCurrentLabel = `Removing worktree for ${displayName}...`;
+        const wtResult = cb.linkedWorktree.isPrunable
+          ? await gitService.pruneWorktrees(repoPath, false)
+          : await gitService.removeWorktree(
+              repoPath,
+              cb.linkedWorktree.path,
+              cb.linkedWorktree.uncommittedCount > 0,
+            );
+        if (!wtResult.success) {
+          this.deleteProgressProcessed++;
+          failed++;
+          const errMsg = wtResult.error?.message ?? 'unknown error';
+          const reason = `Worktree removal failed: ${errMsg}`;
+          this.setBranchStatus(cb.branch.name, { status: 'failed', error: reason });
+          failures.push(`${cb.branch.name}: ${reason}`);
+          continue;
+        }
+        worktreesRemoved++;
+        this.setBranchStatus(cb.branch.name, { status: 'deleting' });
+        this.deleteProgressCurrentLabel = `Deleting branch ${branchIndex} of ${toDelete.length}: ${displayName}`;
       }
 
       // NEVER force a branch the dialog labelled Safe. Two reasons: a merged
@@ -1436,6 +1852,11 @@ export class GnBranchCleanupDialog extends LitElement {
       }
     }
 
+    // Prune stale worktree admin entries if we removed any worktrees.
+    if (worktreesRemoved > 0) {
+      await gitService.pruneWorktrees(repoPath, false);
+    }
+
     // Prune remote tracking branches if requested.
     //
     // invokeCommand NEVER throws — it resolves to { success: false, error } —
@@ -1469,6 +1890,9 @@ export class GnBranchCleanupDialog extends LitElement {
     // reasonably concluded it had been deleted.
     // `pruned` is gated on the actual prune result, not on the checkbox.
     const notes: string[] = [];
+    if (worktreesRemoved > 0) {
+      notes.push(`Removed ${worktreesRemoved} worktree${worktreesRemoved !== 1 ? 's' : ''}`);
+    }
     if (deleted > 0) notes.push(`Deleted ${deleted} branch${deleted !== 1 ? 'es' : ''}`);
     if (failed > 0) notes.push(`${failed} failed — ${failures.join('; ')}`);
     if (kept > 0) notes.push(`${kept} kept (not fully merged)`);
@@ -1483,7 +1907,7 @@ export class GnBranchCleanupDialog extends LitElement {
     // The prune mutates the repo on its own, so the refresh must fire for it
     // too — not only when a branch was deleted. Otherwise the sidebar keeps
     // listing remote-tracking refs that no longer exist.
-    if (deleted > 0 || pruned) {
+    if (deleted > 0 || pruned || worktreesRemoved > 0) {
       this.dispatchEvent(
         new CustomEvent('cleanup-complete', {
           detail: { repositoryPath: repoPath },
@@ -1561,6 +1985,15 @@ export class GnBranchCleanupDialog extends LitElement {
         return html`
           <span class="branch-status-badge pending" title="Queued for deletion">
             Queued
+          </span>
+        `;
+      case 'removing-worktree':
+        return html`
+          <span class="branch-status-badge deleting" title="Removing linked worktree...">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 11-6.219-8.56"></path>
+            </svg>
+            Removing worktree...
           </span>
         `;
       case 'deleting':
@@ -1694,10 +2127,12 @@ export class GnBranchCleanupDialog extends LitElement {
       riskReason,
       isProtected,
       protectedReason,
+      linkedWorktree,
     } = cb;
     const deleteState = this.branchStatusByName.get(branch.name);
     const isDeleted = deleteState?.status === 'deleted';
-    const isDeleting = deleteState?.status === 'deleting';
+    const isDeleting =
+      deleteState?.status === 'deleting' || deleteState?.status === 'removing-worktree';
     const isSelected = !isDeleted && this.selectedBranches.has(branch.name);
 
     const timePart = branch.lastCommitTimestamp
@@ -1764,6 +2199,28 @@ export class GnBranchCleanupDialog extends LitElement {
                   </span>`
                 : nothing}
           </span>
+          ${linkedWorktree
+            ? linkedWorktree.isLocked
+              ? html`<span
+                  class="worktree-chip locked"
+                  title=${linkedWorktree.path}
+                >
+                  worktree: ${worktreeFolderName(linkedWorktree.path)} (locked)
+                </span>`
+              : linkedWorktree.uncommittedCount > 0
+                ? html`<span
+                    class="worktree-chip dirty"
+                    title=${linkedWorktree.path}
+                  >
+                    worktree: ${worktreeFolderName(linkedWorktree.path)} (${linkedWorktree.uncommittedCount} uncommitted)
+                  </span>`
+                : html`<span
+                    class="worktree-chip clean"
+                    title=${linkedWorktree.path}
+                  >
+                    worktree: ${worktreeFolderName(linkedWorktree.path)} (clean)
+                  </span>`
+            : nothing}
           ${detail ? html`<span class="branch-detail">${detail}</span>` : nothing}
           ${riskReason && !isProtected
             ? html`<span class="branch-detail">${riskReason}</span>`
@@ -1851,53 +2308,228 @@ export class GnBranchCleanupDialog extends LitElement {
     `;
   }
 
+  private renderInspectorPanel(selectedBranches: CleanupBranch[]) {
+    const worktreesToRemove = this.removeWorktreesFirst
+      ? selectedBranches.filter((cb) => !cb.branch.isRemote && Boolean(cb.linkedWorktree))
+      : [];
+    const dirtyWorktrees = worktreesToRemove.filter(
+      (cb) => (cb.linkedWorktree?.uncommittedCount ?? 0) > 0,
+    );
+    const allLockedCount = new Set(
+      [...this.mergedBranches, ...this.staleBranches, ...this.goneUpstreamBranches]
+        .filter((cb) => cb.linkedWorktree?.isLocked)
+        .map((cb) => cb.branch.name),
+    ).size;
+    const localCount = selectedBranches.filter((cb) => !cb.branch.isRemote).length;
+    const remoteCount = selectedBranches.length - localCount;
+    const safeCount = selectedBranches.filter((cb) => cb.risk === 'safe').length;
+    const attentionCount = selectedBranches.length - safeCount;
+
+    return html`
+      <aside class="inspector-panel" aria-label="Cleanup Plan and Impact Preview">
+        <h3 class="inspector-title">Cleanup Plan &amp; Impact Preview</h3>
+
+        <div class="phase-card">
+          <div class="phase-header">
+            <span>1. Worktrees to remove first</span>
+            <span class="phase-count">${worktreesToRemove.length}</span>
+          </div>
+          ${worktreesToRemove.length > 0
+            ? html`
+                <ul class="phase-list">
+                  ${worktreesToRemove.map(
+                    (cb) => html`<li title=${cb.linkedWorktree?.path ?? ''}>
+                      ${worktreeFolderName(cb.linkedWorktree?.path ?? '')}${(cb.linkedWorktree?.uncommittedCount ?? 0) > 0
+                        ? ` (${cb.linkedWorktree?.uncommittedCount} dirty)`
+                        : ' (clean)'}
+                    </li>`,
+                  )}
+                </ul>
+              `
+            : html`<div class="phase-empty">${this.removeWorktreesFirst ? 'No linked worktrees selected' : 'Disabled — worktree branches may fail'}</div>`}
+        </div>
+
+        <div class="phase-card">
+          <div class="phase-header">
+            <span>2. Branches to delete</span>
+            <span class="phase-count">${selectedBranches.length}</span>
+          </div>
+          <div class="phase-metrics">
+            <span>Local: <strong>${localCount}</strong></span>
+            <span>Remote: <strong>${remoteCount}</strong></span>
+            <span>Safe: <strong>${safeCount}</strong></span>
+            <span>Review: <strong>${attentionCount}</strong></span>
+          </div>
+        </div>
+
+        <div class="phase-card">
+          <div class="phase-header">
+            <span>3. Prune &amp; housekeep</span>
+            <span class="phase-count">${this.pruneRemotes || worktreesToRemove.length > 0 ? 'On' : 'Off'}</span>
+          </div>
+          <div class="phase-empty">
+            ${this.pruneRemotes ? 'Remote-tracking refs will be pruned.' : 'Remote prune skipped.'}
+            ${worktreesToRemove.length > 0 ? ' Stale worktree metadata will be pruned.' : ''}
+          </div>
+        </div>
+
+        ${dirtyWorktrees.length > 0
+          ? html`<div class="inspector-alert warning">
+              ${dirtyWorktrees.length} selected linked worktree${dirtyWorktrees.length === 1 ? ' has' : 's have'} uncommitted changes that will be force-discarded on removal.
+            </div>`
+          : nothing}
+
+        ${allLockedCount > 0
+          ? html`<div class="inspector-alert info">
+              ${allLockedCount} branch${allLockedCount === 1 ? ' is' : 'es are'} blocked because ${allLockedCount === 1 ? 'its worktree is' : 'their worktrees are'} locked.
+            </div>`
+          : nothing}
+
+        <div class="inspector-options">
+          <div class="worktree-option">
+            <label>
+              <input
+                type="checkbox"
+                .checked=${this.removeWorktreesFirst}
+                @change=${(e: Event) => {
+                  this.removeWorktreesFirst = (e.target as HTMLInputElement).checked;
+                }}
+                ?disabled=${this.deleting}
+              />
+              Remove linked worktrees first
+            </label>
+          </div>
+          <div class="prune-option">
+            <label>
+              <input
+                type="checkbox"
+                .checked=${this.pruneRemotes}
+                @change=${(e: Event) => {
+                  this.pruneRemotes = (e.target as HTMLInputElement).checked;
+                }}
+                ?disabled=${this.deleting}
+              />
+              Also prune remote tracking branches
+            </label>
+          </div>
+        </div>
+      </aside>
+    `;
+  }
+
   render() {
     const hasCompletedCleanup = Boolean(this.deleteCompletedSummary) && !this.deleting;
+    const selectedBranches = this.selectedForDeletion();
+    const worktreesPlanned = this.removeWorktreesFirst
+      ? selectedBranches.filter((cb) => !cb.branch.isRemote && Boolean(cb.linkedWorktree)).length
+      : 0;
+    const activeTabBranches = this.getActiveTabBranches();
+    const tabWorktreeCount = activeTabBranches.filter((cb) => Boolean(cb.linkedWorktree)).length;
+    const filteredBranches = this.getFilteredTabBranches();
+    const repoLabel = worktreeFolderName(this.pinnedRepoPath || this.repositoryPath);
 
     return html`
       <gn-modal modalTitle="Branch Cleanup" @close=${this.handleModalClose}>
-        <div class="tabs">
-          ${this.renderTab('merged', 'Merged', this.mergedBranches.length)}
-          ${this.renderTab('stale', 'Stale', this.staleBranches.length)}
-          ${this.renderTab('gone', 'Gone Upstream', this.goneUpstreamBranches.length)}
-        </div>
-
         ${this.renderProgressBanner()}
         ${this.renderEnrichmentBanner()}
 
-        <div class="content-area">
-          ${this.loading
-            ? html`
-                <div class="loading" role="status" aria-live="polite">
-                  <svg class="loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12a9 9 0 11-6.219-8.56"></path>
-                  </svg>
-                  <span>Loading branches...</span>
-                  <div class="loading-bar">
-                    <div class="loading-bar-fill"></div>
-                  </div>
-                </div>
-              `
-            : this.renderBranchList(this.getActiveTabBranches())}
-        </div>
+        <div class="cleanup-layout">
+          <div class="main-column">
+            <div class="tabs-row">
+              <div class="tabs">
+                ${this.renderTab('merged', 'Merged', this.mergedBranches.length)}
+                ${this.renderTab('stale', 'Stale', this.staleBranches.length)}
+                ${this.renderTab('gone', 'Gone Upstream', this.goneUpstreamBranches.length)}
+              </div>
+              ${repoLabel ? html`<span class="repo-pill" title=${this.pinnedRepoPath || this.repositoryPath}>${repoLabel}</span>` : nothing}
+            </div>
 
-        <div class="prune-option">
-          <label>
-            <input
-              type="checkbox"
-              .checked=${this.pruneRemotes}
-              @change=${(e: Event) => { this.pruneRemotes = (e.target as HTMLInputElement).checked; }}
-              ?disabled=${this.deleting}
-            />
-            Also prune remote tracking branches
-          </label>
+            ${!this.loading && !this.loadFailed && activeTabBranches.length > 0
+              ? html`
+                  <div class="filter-toolbar">
+                    <input
+                      class="filter-search"
+                      type="text"
+                      placeholder="Filter branches, authors, or worktrees..."
+                      .value=${this.searchQuery}
+                      @input=${(e: Event) => {
+                        this.searchQuery = (e.target as HTMLInputElement).value;
+                      }}
+                      aria-label="Filter cleanup branches"
+                    />
+                    <div class="scope-group" role="group" aria-label="Branch scope filter">
+                      <button
+                        type="button"
+                        class="scope-btn ${this.scopeFilter === 'all' ? 'active' : ''}"
+                        @click=${() => {
+                          this.scopeFilter = 'all';
+                        }}
+                      >All</button>
+                      <button
+                        type="button"
+                        class="scope-btn ${this.scopeFilter === 'local' ? 'active' : ''}"
+                        @click=${() => {
+                          this.scopeFilter = 'local';
+                        }}
+                      >Local</button>
+                      <button
+                        type="button"
+                        class="scope-btn ${this.scopeFilter === 'remote' ? 'active' : ''}"
+                        @click=${() => {
+                          this.scopeFilter = 'remote';
+                        }}
+                      >Remote</button>
+                    </div>
+                    ${tabWorktreeCount > 0
+                      ? html`<button
+                          type="button"
+                          class="filter-chip worktrees-filter-btn ${this.worktreesOnly ? 'active' : ''}"
+                          @click=${() => {
+                            this.worktreesOnly = !this.worktreesOnly;
+                          }}
+                        >Worktrees (${tabWorktreeCount})</button>`
+                      : nothing}
+                    <button
+                      type="button"
+                      class="filter-chip select-safe-btn"
+                      ?disabled=${this.deleting}
+                      @click=${this.handleSelectSafe}
+                    >Select Safe</button>
+                  </div>
+                `
+              : nothing}
+
+            <div class="content-area">
+              ${this.loading
+                ? html`
+                    <div class="loading" role="status" aria-live="polite">
+                      <svg class="loading-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 11-6.219-8.56"></path>
+                      </svg>
+                      <span>Loading branches...</span>
+                      <div class="loading-bar">
+                        <div class="loading-bar-fill"></div>
+                      </div>
+                    </div>
+                  `
+                : activeTabBranches.length > 0 && filteredBranches.length === 0
+                  ? html`
+                      <div class="empty-state">
+                        <span>No branches match the current filter</span>
+                      </div>
+                    `
+                  : this.renderBranchList(filteredBranches)}
+            </div>
+          </div>
+
+          ${this.renderInspectorPanel(selectedBranches)}
         </div>
 
         <div slot="footer">
           <div class="footer-content">
             <span class="footer-summary">
               ${this.totalSelected > 0
-                ? `${this.totalSelected} branch${this.totalSelected !== 1 ? 'es' : ''} selected`
+                ? `${this.totalSelected} branch${this.totalSelected !== 1 ? 'es' : ''} selected${worktreesPlanned > 0 ? ` · ${worktreesPlanned} worktree${worktreesPlanned !== 1 ? 's' : ''} removed first` : ''}`
                 : 'No branches selected'}
             </span>
             <div class="footer-actions">

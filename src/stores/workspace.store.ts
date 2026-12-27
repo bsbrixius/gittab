@@ -11,6 +11,7 @@ import type { Workspace } from '../types/git.types.ts';
 export interface WorkspaceState {
   workspaces: Workspace[];
   activeWorkspaceId: string | null;
+  allWorkspacePaths: string[];
   batchOperation: 'fetch' | 'pull' | null;
   isLoading: boolean;
   error: string | null;
@@ -20,6 +21,7 @@ export interface WorkspaceState {
   addOrUpdateWorkspace: (workspace: Workspace) => void;
   removeWorkspace: (workspaceId: string) => void;
   setActiveWorkspaceId: (id: string | null) => void;
+  setAllWorkspacePaths: (paths: string[]) => void;
   setBatchOperation: (operation: 'fetch' | 'pull' | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
@@ -29,6 +31,7 @@ export interface WorkspaceState {
 const defaultState = {
   workspaces: [] as Workspace[],
   activeWorkspaceId: null as string | null,
+  allWorkspacePaths: [] as string[],
   batchOperation: null as 'fetch' | 'pull' | null,
   isLoading: false,
   error: null as string | null,
@@ -61,6 +64,8 @@ export const workspaceStore = createStore<WorkspaceState>()(
 
       setActiveWorkspaceId: (activeWorkspaceId) => set({ activeWorkspaceId }),
 
+      setAllWorkspacePaths: (allWorkspacePaths) => set({ allWorkspacePaths }),
+
       setBatchOperation: (batchOperation) => set({ batchOperation }),
 
       setLoading: (isLoading) => set({ isLoading }),
@@ -72,7 +77,10 @@ export const workspaceStore = createStore<WorkspaceState>()(
     {
       name: 'gittab-workspaces',
       version: 1,
-      partialize: (state) => ({ activeWorkspaceId: state.activeWorkspaceId }),
+      partialize: (state) => ({
+        activeWorkspaceId: state.activeWorkspaceId,
+        allWorkspacePaths: state.allWorkspacePaths,
+      }),
     }
   )
 );

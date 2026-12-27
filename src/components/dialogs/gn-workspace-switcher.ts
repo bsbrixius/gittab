@@ -10,6 +10,7 @@ import { workspaceStore } from '../../stores/workspace.store.ts';
 import { repositoryStore } from '../../stores/repository.store.ts';
 import {
   DEFAULT_WORKSPACE_COLOR,
+  switchToAllWorkspace,
   switchToWorkspace,
 } from '../../services/workspace.service.ts';
 import { showToast } from '../../services/notification.service.ts';
@@ -528,8 +529,8 @@ export class GnWorkspaceSwitcher extends LitElement {
 
   private selectEntry(entry: SwitcherEntry): void {
     if (!entry.workspace) {
-      workspaceStore.getState().setActiveWorkspaceId(null);
       this.close();
+      void switchToAllWorkspace();
       return;
     }
 
