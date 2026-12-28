@@ -22,22 +22,23 @@ export function fuzzyScore(text: string, query: string): number {
   if (!query) return 0;
 
   const textLower = text.toLowerCase();
+  const queryLower = query.toLowerCase();
 
   // Exact match gets highest score
-  if (textLower === query) return 100;
+  if (textLower === queryLower) return 100;
 
   // Starts with query gets high score
-  if (textLower.startsWith(query)) return 80;
+  if (textLower.startsWith(queryLower)) return 80;
 
   // Contains query as substring
-  if (textLower.includes(query)) return 60;
+  if (textLower.includes(queryLower)) return 60;
 
   // Fuzzy match - all chars present in order
   let score = 0;
   let textIndex = 0;
   let consecutive = 0;
 
-  for (const char of query) {
+  for (const char of queryLower) {
     const foundIndex = textLower.indexOf(char, textIndex);
     if (foundIndex === -1) return 0;
 
@@ -58,7 +59,7 @@ export function fuzzyScore(text: string, query: string): number {
     textIndex = foundIndex + 1;
   }
 
-  return score;
+  return Math.min(59, score);
 }
 
 /**

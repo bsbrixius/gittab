@@ -60,6 +60,15 @@ describe('fuzzyScore', () => {
     const score = fuzzyScore('feature/my-branch', 'fmb');
     expect(score).to.be.greaterThan(0);
   });
+
+  it('caps non-contiguous fuzzy matches strictly below substring matches', () => {
+    const substringScore = fuzzyScore('Manage workspaces', 'workspaces');
+    const fuzzyMatchScore = fuzzyScore('Fetch All Workspace Repositories', 'workspaces');
+    expect(substringScore).to.equal(60);
+    expect(fuzzyMatchScore).to.be.greaterThan(0);
+    expect(fuzzyMatchScore).to.be.lessThan(60);
+    expect(substringScore).to.be.greaterThan(fuzzyMatchScore);
+  });
 });
 
 describe('highlightMatch', () => {
