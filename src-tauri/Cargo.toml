@@ -1,6 +1,6 @@
 [package]
 name = "gittab"
-version = "1.0.0"
+version = "1.1.0"
 description = "A fully-featured, open-source, cross-platform Git GUI client"
 authors = ["GitTab Contributors"]
 repository = "https://github.com/bsbrixius/gittab"
