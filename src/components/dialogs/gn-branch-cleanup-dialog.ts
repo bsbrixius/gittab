@@ -94,17 +94,21 @@ export class GnBranchCleanupDialog extends LitElement {
     css`
       .cleanup-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
-        width: 920px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        width: 1020px;
         max-width: calc(90vw - 2px);
+        height: min(66vh, 620px);
         min-height: 430px;
-        max-height: 62vh;
+        overflow: hidden;
       }
 
       @media (max-width: 760px) {
         .cleanup-layout {
           grid-template-columns: 1fr;
+          grid-template-rows: auto;
           width: auto;
+          height: auto;
           max-height: 70vh;
           overflow-y: auto;
         }
@@ -759,6 +763,7 @@ export class GnBranchCleanupDialog extends LitElement {
         background: var(--color-bg-tertiary);
         overflow-y: auto;
         min-width: 0;
+        min-height: 0;
       }
 
       .inspector-title {
@@ -773,6 +778,7 @@ export class GnBranchCleanupDialog extends LitElement {
       .phase-card {
         display: flex;
         flex-direction: column;
+        flex-shrink: 0;
         gap: 6px;
         padding: 10px;
         border-radius: var(--radius-md);
@@ -802,21 +808,30 @@ export class GnBranchCleanupDialog extends LitElement {
       .phase-list {
         list-style: none;
         margin: 0;
-        padding: 0;
+        padding: 0 4px 0 0;
         display: flex;
         flex-direction: column;
-        gap: 3px;
-        max-height: 92px;
+        gap: 4px;
+        max-height: 180px;
         overflow-y: auto;
       }
 
       .phase-list li {
-        font-size: 11px;
+        flex-shrink: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        padding: 2px 4px;
+        border-radius: var(--radius-xs, 4px);
         font-family: var(--font-family-mono, var(--font-mono));
         color: var(--color-text-secondary);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .phase-list li:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
       }
 
       .phase-empty {

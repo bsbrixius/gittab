@@ -2303,6 +2303,12 @@ export class AppShell extends LitElement {
       // palette explained that a repository is needed.
       fetch: this.requiresRepository(() => this.handleFetch()),
       pull: this.requiresRepository(() => this.handlePull()),
+      fetchAll: () => {
+        void this.handleWorkspaceBatchSync('fetch');
+      },
+      pullAll: () => {
+        void this.handleWorkspaceBatchSync('pull');
+      },
       push: this.requiresRepository(() => this.handlePush()),
       createStash: this.requiresRepository(() => this.handleCreateStash()),
       createBranch: this.requiresRepository(() => this.createBranchDialog?.open()),
@@ -5502,6 +5508,26 @@ export class AppShell extends LitElement {
         action: () => this.handleQuickSwitchWorkspace(),
       },
       {
+        id: 'fetch-all-workspace',
+        label: 'Fetch All Workspace Repositories',
+        category: 'action',
+        icon: 'fetch',
+        shortcut: mod === '⌘' ? '⌘⌥F' : 'Ctrl+Alt+F',
+        action: () => {
+          void this.handleWorkspaceBatchSync('fetch');
+        },
+      },
+      {
+        id: 'pull-all-workspace',
+        label: 'Pull All Workspace Repositories',
+        category: 'action',
+        icon: 'pull',
+        shortcut: mod === '⌘' ? '⌘⌥P' : 'Ctrl+Alt+P',
+        action: () => {
+          void this.handleWorkspaceBatchSync('pull');
+        },
+      },
+      {
         id: 'jira-issues',
         label: 'Jira Issues...',
         category: 'action',
@@ -6204,6 +6230,38 @@ export class AppShell extends LitElement {
     const target = workspaceStore.getState().workspaces[index - 1];
     if (!target) return;
     void workspaceService.switchToWorkspace(target);
+  }
+
+  private async handleWorkspaceBatchSync(kind: 'fetch' | 'pull'): Promise<void> {
+    const { workspaces, activeWorkspaceId, batchOperation } = workspaceStore.getState();
+    if (batchOperation !== null) return;
+
+    const activeWorkspace = activeWorkspaceId
+      ? workspaces.find((w) => w.id === activeWorkspaceId) ?? null
+      : null;
+    const targets = activeWorkspace
+      ? activeWorkspace.repositories.map((r) => ({ path: r.path, name: r.name }))
+      : repositoryStore
+          .getState()
+          .openRepositories.map((r) => ({ path: r.repository.path, name: r.repository.name }));
+
+    if (targets.length === 0) {
+      showToast(kind === 'fetch' ? 'No repositories to fetch' : 'No repositories to pull', 'info');
+      return;
+    }
+
+    const options = activeWorkspace ? { workspaceId: activeWorkspace.id } : undefined;
+    const summary =
+      kind === 'fetch'
+        ? await workspaceService.fetchWorkspaceRepositories(targets, options)
+        : await workspaceService.pullWorkspaceRepositories(targets, options);
+    if (!summary) return;
+
+    this.handleWorkspaceBatchComplete(
+      new CustomEvent('workspace-batch-complete', {
+        detail: { paths: summary.attemptedPaths, operation: kind },
+      }),
+    );
   }
 
   private handleWorkspaceBatchComplete = (

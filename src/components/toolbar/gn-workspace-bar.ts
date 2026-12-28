@@ -31,6 +31,11 @@ import {
   renderPullIcon,
 } from '../common/gittab-icons.ts';
 
+const BATCH_SHORTCUT_KEYS: Record<'fetch' | 'pull', string> = {
+  fetch: 'F',
+  pull: 'P',
+};
+
 @customElement('gn-workspace-bar')
 export class GnWorkspaceBar extends LitElement {
   static styles = [
@@ -39,7 +44,7 @@ export class GnWorkspaceBar extends LitElement {
       :host {
         display: flex;
         align-items: center;
-        height: 36px;
+        height: 40px;
         min-width: 0;
         background: var(--color-bg-primary);
         border-bottom: 1px solid var(--color-border);
@@ -55,7 +60,7 @@ export class GnWorkspaceBar extends LitElement {
         display: flex;
         align-items: center;
         gap: 6px;
-        height: 20px;
+        height: 24px;
         padding: 0 10px 0 12px;
         margin-right: 4px;
         border-right: 1px solid var(--color-border);
@@ -64,13 +69,13 @@ export class GnWorkspaceBar extends LitElement {
       }
 
       .workspace-brand-icon {
-        width: 18px;
-        height: 18px;
+        width: 20px;
+        height: 20px;
         flex-shrink: 0;
       }
 
       .workspace-brand-text {
-        font-size: 13px;
+        font-size: var(--font-size-sm);
         font-weight: var(--font-weight-semibold);
         letter-spacing: -0.015em;
         color: var(--color-text-primary);
@@ -85,7 +90,7 @@ export class GnWorkspaceBar extends LitElement {
         overflow-x: auto;
         overflow-y: hidden;
         padding: 0 var(--spacing-sm);
-        gap: 4px;
+        gap: var(--spacing-xs);
         scrollbar-width: none;
         -webkit-app-region: no-drag;
       }
@@ -98,13 +103,13 @@ export class GnWorkspaceBar extends LitElement {
         display: flex;
         align-items: center;
         gap: 6px;
-        height: 24px;
-        padding: 0 10px;
+        height: 32px;
+        padding: 0 var(--spacing-sm);
         border: 1px solid transparent;
-        border-radius: var(--radius-full);
+        border-radius: var(--radius-md);
         background: transparent;
         color: var(--color-text-secondary);
-        font-size: var(--font-size-xs);
+        font-size: var(--font-size-sm);
         font-weight: var(--font-weight-medium);
         cursor: pointer;
         white-space: nowrap;
@@ -141,8 +146,8 @@ export class GnWorkspaceBar extends LitElement {
       }
 
       .workspace-all-icon {
-        width: 12px;
-        height: 12px;
+        width: 15px;
+        height: 15px;
         flex-shrink: 0;
       }
 
@@ -150,8 +155,8 @@ export class GnWorkspaceBar extends LitElement {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
         padding: 0;
         border: none;
         border-radius: var(--radius-full);
@@ -181,7 +186,7 @@ export class GnWorkspaceBar extends LitElement {
       }
 
       .workspace-tab-count {
-        font-size: 10px;
+        font-size: var(--font-size-xs);
         color: var(--color-text-muted);
         font-weight: var(--font-weight-normal);
         flex-shrink: 0;
@@ -190,7 +195,7 @@ export class GnWorkspaceBar extends LitElement {
       .workspace-actions {
         display: flex;
         align-items: center;
-        gap: 2px;
+        gap: var(--spacing-xs);
         padding: 0 var(--spacing-sm);
         border-left: 1px solid var(--color-border);
         flex-shrink: 0;
@@ -201,8 +206,8 @@ export class GnWorkspaceBar extends LitElement {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 32px;
+        height: 32px;
         border: 1px solid transparent;
         border-radius: var(--btn-icon-radius, 6px);
         background: transparent;
@@ -227,8 +232,8 @@ export class GnWorkspaceBar extends LitElement {
       }
 
       .workspace-action-btn svg {
-        width: 14px;
-        height: 14px;
+        width: 18px;
+        height: 18px;
       }
 
       .workspace-action-btn:disabled {
@@ -248,8 +253,8 @@ export class GnWorkspaceBar extends LitElement {
       }
 
       .workspace-action-spinner {
-        width: 12px;
-        height: 12px;
+        width: 15px;
+        height: 15px;
         border: 1.75px solid currentColor;
         border-top-color: transparent;
         border-radius: 50%;
@@ -264,7 +269,7 @@ export class GnWorkspaceBar extends LitElement {
 
       .workspace-actions-divider {
         width: 1px;
-        height: 14px;
+        height: 18px;
         margin: 0 2px;
         background: var(--color-border);
         flex-shrink: 0;
@@ -401,6 +406,19 @@ export class GnWorkspaceBar extends LitElement {
     return this.openRepositories;
   }
 
+  private get isMacPlatform(): boolean {
+    return navigator.platform.toLowerCase().includes('mac');
+  }
+
+  private batchShortcut(kind: 'fetch' | 'pull'): string {
+    const key = BATCH_SHORTCUT_KEYS[kind];
+    return this.isMacPlatform ? `⌘⌥${key}` : `Ctrl+Alt+${key}`;
+  }
+
+  private batchAriaShortcut(kind: 'fetch' | 'pull'): string {
+    return `${this.isMacPlatform ? 'Meta' : 'Control'}+Alt+${BATCH_SHORTCUT_KEYS[kind]}`;
+  }
+
   private getBatchActionLabel(kind: 'fetch' | 'pull'): string {
     const verb = kind === 'fetch' ? 'Fetch' : 'Pull';
     const active = this.activeWorkspace;
@@ -411,13 +429,13 @@ export class GnWorkspaceBar extends LitElement {
       if (count === 0) {
         return `${verb} all — no repositories in "${active.name}"`;
       }
-      return `${verb} all ${count} ${noun} in "${active.name}"`;
+      return `${verb} all ${count} ${noun} in "${active.name}" (${this.batchShortcut(kind)})`;
     }
 
     if (count === 0) {
       return `${verb} all — no open repositories`;
     }
-    return `${verb} all ${count} open ${noun}`;
+    return `${verb} all ${count} open ${noun} (${this.batchShortcut(kind)})`;
   }
 
   private async handleBatchSync(kind: 'fetch' | 'pull'): Promise<void> {
@@ -725,6 +743,7 @@ export class GnWorkspaceBar extends LitElement {
           class="workspace-action-btn workspace-fetch-all-btn ${isFetching ? 'running' : ''}"
           title=${fetchLabel}
           aria-label=${fetchLabel}
+          aria-keyshortcuts=${this.batchAriaShortcut('fetch')}
           aria-busy=${isFetching ? 'true' : 'false'}
           ?disabled=${batchDisabled}
           @click=${() => void this.handleBatchSync('fetch')}
@@ -737,6 +756,7 @@ export class GnWorkspaceBar extends LitElement {
           class="workspace-action-btn workspace-pull-all-btn ${isPulling ? 'running' : ''}"
           title=${pullLabel}
           aria-label=${pullLabel}
+          aria-keyshortcuts=${this.batchAriaShortcut('pull')}
           aria-busy=${isPulling ? 'true' : 'false'}
           ?disabled=${batchDisabled}
           @click=${() => void this.handleBatchSync('pull')}

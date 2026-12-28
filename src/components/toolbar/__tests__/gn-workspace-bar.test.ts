@@ -274,10 +274,22 @@ describe('gn-workspace-bar', () => {
       repositoryStore.getState().addRepository(mockRepo('/open/two', 'two'));
       await el.updateComplete;
 
+      const isMac = navigator.platform.toLowerCase().includes('mac');
+      const fetchShortcut = isMac ? '⌘⌥F' : 'Ctrl+Alt+F';
+      const pullShortcut = isMac ? '⌘⌥P' : 'Ctrl+Alt+P';
+      const fetchAria = isMac ? 'Meta+Alt+F' : 'Control+Alt+F';
+      const pullAria = isMac ? 'Meta+Alt+P' : 'Control+Alt+P';
+
       expect(buttons[0].disabled).to.be.false;
       expect(buttons[1].disabled).to.be.false;
-      expect(buttons[0].getAttribute('title')).to.equal('Fetch all 2 open repositories');
-      expect(buttons[1].getAttribute('title')).to.equal('Pull all 2 open repositories');
+      expect(buttons[0].getAttribute('title')).to.equal(
+        `Fetch all 2 open repositories (${fetchShortcut})`,
+      );
+      expect(buttons[1].getAttribute('title')).to.equal(
+        `Pull all 2 open repositories (${pullShortcut})`,
+      );
+      expect(buttons[0].getAttribute('aria-keyshortcuts')).to.equal(fetchAria);
+      expect(buttons[1].getAttribute('aria-keyshortcuts')).to.equal(pullAria);
 
       // Switch to empty named workspace: disabled again
       workspaceStore.getState().setActiveWorkspaceId('ws-empty');
@@ -290,8 +302,12 @@ describe('gn-workspace-bar', () => {
       workspaceStore.getState().setActiveWorkspaceId('ws-alpha');
       await el.updateComplete;
       expect(buttons[0].disabled).to.be.false;
-      expect(buttons[0].getAttribute('title')).to.equal('Fetch all 2 repositories in "Alpha"');
-      expect(buttons[1].getAttribute('title')).to.equal('Pull all 2 repositories in "Alpha"');
+      expect(buttons[0].getAttribute('title')).to.equal(
+        `Fetch all 2 repositories in "Alpha" (${fetchShortcut})`,
+      );
+      expect(buttons[1].getAttribute('title')).to.equal(
+        `Pull all 2 repositories in "Alpha" (${pullShortcut})`,
+      );
     });
 
     it('fetches active named workspace repos with aria-busy + spinner while running and dispatches workspace-batch-complete', async () => {

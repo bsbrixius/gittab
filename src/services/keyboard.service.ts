@@ -736,6 +736,8 @@ export function registerDefaultShortcuts(actions: {
   openReflog?: () => void;
   fetch?: () => void;
   pull?: () => void;
+  fetchAll?: () => void;
+  pullAll?: () => void;
   push?: () => void;
   createBranch?: () => void;
   createStash?: () => void;
@@ -905,6 +907,28 @@ export function registerDefaultShortcuts(actions: {
       shift: true,
       action: actions.pull,
       description: 'Pull from remote',
+      category: 'Git',
+    });
+  }
+
+  if (actions.fetchAll) {
+    keyboardService.register('fetch-all', {
+      key: 'f',
+      ctrl: true,
+      alt: true,
+      action: actions.fetchAll,
+      description: 'Fetch all workspace repositories',
+      category: 'Git',
+    });
+  }
+
+  if (actions.pullAll) {
+    keyboardService.register('pull-all', {
+      key: 'p',
+      ctrl: true,
+      alt: true,
+      action: actions.pullAll,
+      description: 'Pull all workspace repositories',
       category: 'Git',
     });
   }

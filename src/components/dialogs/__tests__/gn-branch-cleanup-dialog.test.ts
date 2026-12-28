@@ -2131,5 +2131,29 @@ describe('gn-branch-cleanup-dialog (fixture)', () => {
         'fix/plain',
       );
     });
+
+    it('keeps inspector worktree list items unshrunk and readable when many are selected', async () => {
+      const candidates = Array.from({ length: 12 }, (_, idx) =>
+        createCandidate(`feature/PPDF-${idx + 10}`, 'merged', {
+          aheadBehind: { ahead: 0, behind: 0 },
+          linkedWorktree: {
+            path: `/worktrees/feature-ppdf-${idx + 10}`,
+            isLocked: false,
+            lockReason: null,
+            uncommittedCount: 0,
+            isPrunable: false,
+          },
+        }),
+      );
+
+      const el = await renderAndOpen(candidates);
+      const items = Array.from(el.shadowRoot!.querySelectorAll<HTMLLIElement>('.phase-list li'));
+      expect(items.length).to.equal(12);
+      for (const li of items) {
+        const style = getComputedStyle(li);
+        expect(style.flexShrink).to.equal('0');
+        expect(parseFloat(style.fontSize)).to.be.at.least(12);
+      }
+    });
   });
 });

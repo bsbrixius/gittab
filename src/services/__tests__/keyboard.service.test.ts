@@ -890,4 +890,30 @@ describe('workspace and tab navigation shortcuts', () => {
       input.remove();
     }
   });
+
+  it('registers Ctrl+Alt+F (fetch-all) and Ctrl+Alt+P (pull-all)', () => {
+    const calls: string[] = [];
+
+    registerDefaultShortcuts({
+      ...createBaseActions(),
+      fetchAll: () => calls.push('fetchAll'),
+      pullAll: () => calls.push('pullAll'),
+    });
+
+    expect(keyboardService.getBinding('fetch-all')).to.include({
+      key: 'f',
+      ctrl: true,
+      alt: true,
+    });
+    expect(keyboardService.getBinding('pull-all')).to.include({
+      key: 'p',
+      ctrl: true,
+      alt: true,
+    });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, altKey: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, altKey: true }));
+
+    expect(calls).to.deep.equal(['fetchAll', 'pullAll']);
+  });
 });
